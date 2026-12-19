@@ -58,6 +58,16 @@ describe("Scenario isolation", () => {
     expect(simulate(claims, p)).toMatchObject({ outstanding: 800, gapG: 0 });
     expect(claims).toEqual(before);
   });
+  it("treats material for prevented runs as retained stock, not a gap", () => {
+    const model = simulate(full, { ...assumptions(), interruptionAt: at("10:30") });
+    // Runs C (300 kg) and D (80 kg) never start; their sugar stays in the silo.
+    expect(model).toMatchObject({ units: 6000, retainedG: 380_000, gapG: 0 });
+    expect(simulate(full, assumptions())).toMatchObject({ retainedG: 0, gapG: 0 });
+  });
+  it("produces no financial figure unless a cost per unit is entered", () => {
+    expect(simulate(claims, assumptions()).cost).toBeNull();
+    expect(simulate(claims, { ...assumptions(), unitCents: 100 }).cost).toBe(800);
+  });
   it("validates out-of-range estimates", () => {
     expect(() =>
       simulate(initial, { ...assumptions(), additionalRecovery: 101 }),

@@ -18,7 +18,8 @@ export function assumptions(): Assumptions {
     cleaning: "recorded",
     delayMinutes: 0,
     additionalRecovery: 0,
-    unitCents: 125,
+    // No default cost: RECALL never supplies a financial figure by itself.
+    unitCents: 0,
   };
 }
 
@@ -76,6 +77,15 @@ export function simulate(source: Case, p: Assumptions) {
   checkInteger(p.unitCents, 0, 100000);
   const c = structuredClone(source);
   c.runs = c.runs.filter((r) => ms(r.start) < stop);
+  // Root-lot material recorded for runs the interruption prevents would stay
+  // in the silo; it is retained stock, not missing material.
+  const retainedG = source.inputs
+    .filter(
+      (x) =>
+        x.lotId === source.rootLotId &&
+        !c.runs.some((r) => r.runId === x.runId),
+    )
+    .reduce((n, x) => n + x.massG, 0);
   c.inputs = c.inputs
     .filter((x) => c.runs.some((r) => r.runId === x.runId))
     .map((x) => {
@@ -176,8 +186,9 @@ export function simulate(source: Case, p: Assumptions) {
     outstanding,
     unitsShipped: recovery.shipped,
     actions: [...actions],
-    gapG: mass.gapG,
-    cost: cents / 100,
+    gapG: mass.gapG === null ? null : mass.gapG - retainedG,
+    retainedG,
+    cost: p.unitCents ? cents / 100 : null,
     routes,
   };
 }

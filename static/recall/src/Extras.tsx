@@ -361,14 +361,13 @@ function Comparison({ base, model }: { base: Model; model: Model }) {
     ["Outstanding", base.outstanding, model.outstanding],
     ["Destinations", base.destinations.length, model.destinations.length],
     ["Investigation actions", base.actions.length, model.actions.length],
-    ["Estimated exposure", base.cost, model.cost],
   ] as const;
   return (
     <div className="rx-results">
       <section className="panel">
         <div className="rx-head">
           <h2>Impact comparison</h2>
-          <span>Estimates · USD</span>
+          <span>Hypothetical · not recorded evidence</span>
         </div>
         <div className="rx-bars">
           {[base, model].map((x, n) => (
@@ -398,7 +397,7 @@ function Comparison({ base, model }: { base: Model; model: Model }) {
             </thead>
             <tbody>
               {rows.map(([name, old, value]) => {
-                const fmt = name === "Estimated exposure" ? usd : num;
+                const fmt = num;
                 return (
                   <tr key={name}>
                     <td>{name}</td>
@@ -424,12 +423,35 @@ function Comparison({ base, model }: { base: Model; model: Model }) {
                       : kg(model.gapG - base.gapG)}
                 </td>
               </tr>
+              {model.retainedG > 0 && (
+                <tr>
+                  <td>Retained in stock</td>
+                  <td>{kg(base.retainedG)}</td>
+                  <td>{kg(model.retainedG)}</td>
+                  <td>+{kg(model.retainedG - base.retainedG)}</td>
+                </tr>
+              )}
+              <tr>
+                <td>Estimated exposure · USD</td>
+                <td>{base.cost === null ? "Not estimated" : usd(base.cost)}</td>
+                <td>{model.cost === null ? "Not estimated" : usd(model.cost)}</td>
+                <td>
+                  {base.cost === null || model.cost === null
+                    ? "—"
+                    : base.cost === model.cost
+                      ? "—"
+                      : (model.cost > base.cost ? "+" : "") + usd(model.cost - base.cost)}
+                </td>
+              </tr>
             </tbody>
           </table>
         </div>
         <p className="rx-note">
-          Estimated exposure equals outstanding dispatched units × cost per
-          unit. Recovery estimates never verify receipts.
+          Scenario values are counterfactual and never change the
+          investigation. Material from prevented runs is treated as retained
+          stock. Exposure is estimated only when you enter a cost per unit:
+          outstanding dispatched units × that cost. Recovery estimates never
+          verify receipts.
         </p>
       </section>
       <section className="panel">
@@ -641,10 +663,13 @@ function ModelEditor({ c }: { c: Case }) {
                   step={0.01}
                   min="0"
                   max={1000}
-                  value={Number.isFinite(p.unitCents) ? p.unitCents / 100 : ""}
+                  placeholder="Optional"
+                  value={p.unitCents ? p.unitCents / 100 : ""}
                   onChange={(e) =>
                     edit({
-                      unitCents: Math.round(e.target.valueAsNumber * 100),
+                      unitCents: Number.isFinite(e.target.valueAsNumber)
+                        ? Math.round(e.target.valueAsNumber * 100)
+                        : 0,
                     })
                   }
                 />
