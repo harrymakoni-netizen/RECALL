@@ -161,6 +161,23 @@ export function applyCommand(
       reason = e.id + " · " + e.reason;
       break;
     }
+    case "revokeEvidence": {
+      // A decision can be withdrawn but never erased: the earlier verdict
+      // stays in the decision trail and any pending review is invalidated.
+      allow(reviewer);
+      const e = next.evidence.find((e) => e.id === command.evidenceId);
+      if (!e || e.state === "pending")
+        fail("INVALID_RECORD", "Select reviewed evidence.");
+      const previous = e.state;
+      e.state = "pending";
+      e.reason = requireValue(command.reason);
+      delete e.verifiedBy;
+      e.revision = revision;
+      e.capturedAt = now;
+      action = "Evidence decision revoked";
+      reason = e.id + " · was " + previous + " · " + e.reason;
+      break;
+    }
     case "requestReview":
       allow(coordinator || reviewer);
       if (
@@ -192,10 +209,21 @@ export function applyCommand(
       reason = requireValue(command.reason);
       next.phase = "Exercise closed";
       break;
+    case "reopen":
+      // Withdraws a pending review or revokes a closed exercise. The signed
+      // decision stays in the trail; only the phase and a new revision change.
+      allow(coordinator || reviewer);
+      if (c.phase !== "In review" && c.phase !== "Exercise closed")
+        fail("INVALID_RECORD", "Only a review or closed exercise can reopen.");
+      action =
+        c.phase === "In review" ? "Review withdrawn" : "Exercise reopened";
+      reason = requireValue(command.reason);
+      next.phase = "Reopened";
+      break;
     default:
       fail("INVALID_RECORD", "Unknown operation");
   }
-  if (!["requestReview", "sign"].includes(command.type))
+  if (!["requestReview", "sign", "reopen"].includes(command.type))
     next.phase =
       c.phase === "Exercise closed" || c.phase === "Reopened"
         ? "Reopened"

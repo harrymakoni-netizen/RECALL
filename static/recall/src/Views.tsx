@@ -1,5 +1,7 @@
+import { ArchiveCase, ProjectAccess } from "./Admin";
 import { useState } from "react";
 import {
+  CircleAlert,
   Boxes,
   Scale,
   ScanSearch,
@@ -122,7 +124,7 @@ export function Overview(p: Props) {
     {
       label: "Directly linked",
       value: num(t.directUnits),
-      suffix: "bottles",
+      suffix: t.directUnits === 1 ? "bottle" : "bottles",
       Icon: Boxes,
       color: "teal",
       click: () => focus("direct"),
@@ -130,7 +132,7 @@ export function Overview(p: Props) {
     {
       label: "Under review",
       value: num(t.indirectUnits),
-      suffix: "bottles",
+      suffix: t.indirectUnits === 1 ? "bottle" : "bottles",
       Icon: ScanSearch,
       color: "warn",
       click: () => focus("indirect"),
@@ -168,6 +170,24 @@ export function Overview(p: Props) {
           </button>
         ))}
       </div>
+      {r.missing > 0 &&
+        c.tasks.length > 0 &&
+        c.tasks.every((task) => task.done && task.sync === "current") && (
+          <button className="riskSummary" onClick={() => go("distribution")}>
+            <CircleAlert size={18} />
+            <span>
+              {percent(c.tasks.filter((t) => t.done).length, c.tasks.length)}{" "}
+              Jira completion{local ? " (sample)" : ""} · {kg(m.gapG)} material
+              gap ·{" "}
+              <strong>
+                {num(r.missing)}{" "}
+                {r.missing === 1 ? "bottle lacks" : "bottles lack"} distinct
+                recovery evidence
+              </strong>
+            </span>
+            <ArrowRight size={16} />
+          </button>
+        )}
       <div className="overviewGrid">
         <section className="panel mapPanel">
           <header className="panelHead">
@@ -275,7 +295,10 @@ export function Overview(p: Props) {
                   <td>
                     {time(run.start)} – {time(run.end)}
                   </td>
-                  <td>{num(run.outputUnits)} bottles</td>
+                  <td>
+                    {num(run.outputUnits)}{" "}
+                    {run.outputUnits === 1 ? "bottle" : "bottles"}
+                  </td>
                   <td>
                     {t.direct.includes(run.runId) ? (
                       <span className="pill teal">Direct link</span>
@@ -491,12 +514,18 @@ export function Distribution(p: Props) {
         </header>
         <div className="pad">
           <h1>
-            {num(r.verified)} <small>of {num(r.shipped)} bottles</small>
+            {num(r.verified)}{" "}
+            <small>
+              of {num(r.shipped)} {r.shipped === 1 ? "bottle" : "bottles"}
+            </small>
           </h1>
           <Bar value={r.verified} max={r.shipped} />
           <p>
             {num(r.missing)} outstanding across{" "}
-            {r.rows.filter((row) => row.missing).length} shipments
+            {r.rows.filter((row) => row.missing).length}{" "}
+            {r.rows.filter((row) => row.missing).length === 1
+              ? "shipment"
+              : "shipments"}
           </p>
         </div>
       </section>
@@ -583,6 +612,47 @@ export function Distribution(p: Props) {
         .map((f) => (
           <section key={f.id} className="panel">
             <FindingRow f={f} open={open} />
+            {f.rule === "duplicate" && (
+              <div className="claims">
+                {f.path
+                  .flatMap((id) => c.receipts.filter((row) => row.id === id))
+                  .map((row) => {
+                    const e = c.evidence.find((ev) => ev.id === row.evidenceId);
+                    const duplicate = row.id === f.subjectId;
+                    return (
+                      <button
+                        key={row.id}
+                        onClick={() => open("source", row.id)}
+                      >
+                        <strong>
+                          {duplicate ? "Conflicting claim" : "Original receipt"}{" "}
+                          · {row.id}
+                        </strong>
+                        <span>
+                          {row.issuerId} / {row.reference} ·{" "}
+                          {e?.state ?? "Unknown"}
+                        </span>
+                        <span>
+                          {row.shipmentId} ·{" "}
+                          {
+                            c.shipments.find(
+                              (s) => s.shipmentId === row.shipmentId,
+                            )?.destinationId
+                          }{" "}
+                          · {num(row.units)}{" "}
+                          {row.units === 1 ? "bottle" : "bottles"}
+                        </span>
+                        <small>
+                          {duplicate && e?.state !== "rejected"
+                            ? "No credit. This reference already supports another shipment. "
+                            : ""}
+                          {e?.reason}
+                        </small>
+                      </button>
+                    );
+                  })}
+              </div>
+            )}
           </section>
         ))}
       <section className="panel">
@@ -599,7 +669,9 @@ export function Distribution(p: Props) {
             <span>
               {r.issuerId} → {r.shipmentId}
             </span>
-            <b>{num(r.units)} bottles</b>
+            <b>
+              {num(r.units)} {r.units === 1 ? "bottle" : "bottles"}
+            </b>
             <small>
               {c.evidence.find((e) => e.id === r.evidenceId)?.state}
             </small>
@@ -714,7 +786,7 @@ export function Tasks(p: Props) {
       <Info>
         {local
           ? "Local simulation · Status changes and follow-ups stay in this browser."
-          : "Sample keys are exercise records. Refresh to synchronize live Jira links."}{" "}
+          : "Follow-ups are real Jira issues in this project. Refresh to read their current status."}{" "}
         Completing a task does not verify evidence.
       </Info>
       <section className="panel">
@@ -776,7 +848,9 @@ export function Tasks(p: Props) {
                   <option>Open</option>
                 </select>
               ) : (
-                <b>{t.done ? "Done" : "Open"}</b>
+                <b title={t.assignee ? "Assignee · " + t.assignee : undefined}>
+                  {t.status ?? (t.done ? "Done" : "Open")}
+                </b>
               )}
             </div>
           );
@@ -823,10 +897,15 @@ export function Register(p: Props) {
               {c.title}
               <small>
                 {c.rootLotId} · Rev {c.revision} · {sorted(a.findings).length}{" "}
-                open findings
+                open {sorted(a.findings).length === 1 ? "finding" : "findings"}
               </small>
             </span>
-            <b>{num(a.trace.directUnits + a.trace.indirectUnits)} bottles</b>
+            <b>
+              {num(a.trace.directUnits + a.trace.indirectUnits)}{" "}
+              {a.trace.directUnits + a.trace.indirectUnits === 1
+                ? "bottle"
+                : "bottles"}
+            </b>
             <b className="pill teal">{c.phase}</b>
             <ChevronRight size={16} />
           </button>
@@ -904,6 +983,8 @@ export function Settings(p: Props) {
           </button>
         </form>
       </section>
+      {!local && <ProjectAccess service={p.service} />}
+      {!local && <ArchiveCase {...p} />}
       <section className="panel pad">
         <h2>Data management</h2>
         <p>

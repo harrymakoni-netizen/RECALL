@@ -1,10 +1,12 @@
 # RECALL
 
+For the existing registered development installation follow [readiness instructions](docs/READINESS.md) first. Preserve the installed app ID.
+
 Industrial risk intelligence and evidence-based recall management for Jira. Trace a supplier alert through production and recovery. Distinguish recorded uses from exposure questions and task completion from independent evidence. Synthetic exercise only.
 
 ## Local setup
 
-Use Node 24.22.1+ within 24.x and npm. From the extracted project directory run
+Use Node 22 or 24 and npm. From the extracted project directory run
 
 ```sh
 npm ci
@@ -17,13 +19,29 @@ Open http://localhost:3000. No credentials are needed. Local storage holds sampl
 
 1. Start with RC-014. Compare completed tasks with incomplete verification. Inspect Material Balance and the 80 kg gap.
 2. Select Import records, preview Late production record and confirm. Inspect the new Gweru branch and balanced ledger. Trace Run B through Tank 1 and inspect the 15-minute interval.
-3. Import Recovery receipts. Compare 9,000 accepted bottles with 9,800 tracked. Inspect duplicate R1 in Distribution. Preview a follow-up under Jira Tasks. Local tasks are simulated. Complete any new task before requesting review.
+3. Import Recovery receipts. Compare 9,000 accepted bottles with 9,800 tracked. Inspect duplicate R1 in Distribution. Preview a follow-up under Jira Tasks. Local tasks are simulated; in Jira they are real issues. Complete any new task before requesting review.
 4. Import Reviewed evidence. Inspect the independent decisions, open Review checklist and request human review. A separate reviewer signs. Import Consumption correction to invalidate readiness. Use Incident Register to start fresh or load either additional sample.
 
-## Verification and Forge
+## Verification
 
-Run npm test, npm run typecheck, npm run build and npm run e2e. Playwright expects /usr/bin/chromium or CHROMIUM_PATH pointing to a compatible browser. The browser suite writes screenshots for four widths. Run npm run build:forge last for Jira. The local and Forge builds share an output directory.
+```sh
+npm test            # Vitest suite; Forge and Jira are mocked
+npm run typecheck
+npm run build       # local build to static/recall/dist-local
+npm run e2e         # Playwright, local mode; set CHROMIUM_PATH if needed
+npm run build:forge # Forge build to static/recall/dist, then bundle verification
+```
 
-React Custom UI uses a shared service over local storage or Forge Bridge. Pure TypeScript computes every assessment. See [architecture](docs/ARCHITECTURE.md), [contracts](docs/SHARED_CONTRACTS.md), [imports](docs/IMPORTS.md), [design](docs/DESIGN_SYSTEM.md) and [status](docs/DEVELOPMENT_STATUS.md).
+The Forge bundle can only be produced by `build:forge`, and it is checked to contain no local simulation code.
 
-The manifest ID is unregistered. Follow the [backend handoff](docs/BACKEND_HANDOFF.md) for installation prerequisites, RECALL_SITE_ID, RECALL_ROLES, issue metadata, opt-in RECALL_JIRA_WRITES and site testing. Real Jira, KVS and permissions await tenant verification. Manual synchronization only. ATLAS uses deterministic explanations. Scenario costs are assumptions. Exercise decisions cannot certify safety.
+## Jira (Forge)
+
+RECALL installs as a Forge app with a project page, an issue panel, a Jira event trigger and the ATLAS Rovo agent. Each project is set up inside the app by a Jira project administrator: initialise, assign roles, choose an issue type and enable Jira follow-ups. There are no environment variables.
+
+- Developers: [Forge setup](docs/FORGE_SETUP.md), [deployment](docs/DEPLOYMENT.md)
+- Judges: [installation](docs/JUDGE_INSTALLATION.md)
+- [Onboarding](docs/INSTALLATION_ONBOARDING.md), [ATLAS in Rovo](docs/ROVO_SETUP.md), [security](docs/SECURITY_AND_PERMISSIONS.md)
+- [Architecture](docs/ARCHITECTURE.md), [contracts](docs/SHARED_CONTRACTS.md), [imports](docs/IMPORTS.md), [design](docs/DESIGN_SYSTEM.md), [backend handoff](docs/BACKEND_HANDOFF.md)
+- [Audit](docs/INDEPENDENT_AUDIT.md), [integration testing](docs/INTEGRATION_TESTING.md), [production readiness](docs/PRODUCTION_READINESS.md), [status](docs/DEVELOPMENT_STATUS.md)
+
+The shared manifest carries a placeholder. Keep the registered ID in the deployment checkout. The Forge features are tested against mocked platform APIs and are not yet verified on a live site. Scenario costs are assumptions. Exercise decisions cannot certify safety.

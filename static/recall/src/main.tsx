@@ -1,3 +1,5 @@
+import { Download } from "./Download";
+import { observeJira } from "./sync";
 import React, { useState, useEffect, useMemo } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -48,6 +50,7 @@ import Modals from "./Modals";
 import Factory from "./Factory";
 import Graph from "./Graph";
 import { Timeline, Scenarios, Atlas } from "./Extras";
+import { Onboarding } from "./Admin";
 import "./style.css";
 
 const nav = [
@@ -127,7 +130,9 @@ function Main() {
     setBusy(true);
     setError("");
     try {
-      if (local) {
+      // Build-time branch: the Forge bundle never contains the local adapter,
+      // so production cannot fall back to browser storage or simulated Jira.
+      if (import.meta.env.MODE !== "forge") {
         const adapter = await import("@/adapters/local");
         service = adapter.service;
         historyFor = adapter.historyFor;
@@ -157,6 +162,8 @@ function Main() {
   }
   useEffect(() => {
     void load();
+    // Cross-tab staleness only applies to the local browser-storage build.
+    if (import.meta.env.MODE === "forge") return;
     const changed = (e: StorageEvent) => {
       if (e.key === "recall.workspace.v1") setStale(true);
     };
@@ -225,6 +232,52 @@ function Main() {
       setBusy(false);
     }
   }
+  const background = React.useRef<() => Promise<void> | undefined>(
+    () => undefined,
+  );
+  useEffect(() => {
+    background.current = () => {
+      if (
+        !live ||
+        !ws ||
+        ws.issueKey ||
+        !live.tasks.length ||
+        busy ||
+        popup ||
+        replay ||
+        stale ||
+        page === "register" ||
+        page === "settings"
+      )
+        return;
+      setBusy(true);
+      return service
+        .execute(live, { type: "refresh" })
+        .then((next) => {
+          setWs((prev) =>
+            prev === ws
+              ? {
+                  ...ws,
+                  cases: ws.cases.map((item) =>
+                    item.id === live.id ? next : item,
+                  ),
+                }
+              : prev,
+          );
+          if (next.revision !== live.revision)
+            say("Jira status updated · Revision " + next.revision);
+        })
+        .catch((e) => {
+          setStale(true);
+          handle(e);
+        })
+        .finally(() => setBusy(false));
+    };
+  });
+  useEffect(() => {
+    if (import.meta.env.MODE === "forge")
+      return observeJira(window, document, () => background.current());
+  }, []);
   if (!ws)
     return (
       <div className="splash">
@@ -242,6 +295,8 @@ function Main() {
       </div>
     );
   if (ws.issueKey) return <Issue ws={ws} refresh={load} error={error} />;
+  if (ws.setup && (ws.setup.status !== "ready" || !ws.setup.user.role))
+    return <Onboarding ws={ws} service={service} reload={load} />;
   if (!live || !c || !a)
     return (
       <div className="splash">
@@ -268,6 +323,7 @@ function Main() {
     a,
     c,
     live,
+    projectKey: ws.setup?.project.key,
     history,
     select,
     selected,
@@ -423,7 +479,14 @@ function Main() {
           <button
             className="refresh"
             aria-label="Refresh investigation"
-            title={"Last refresh " + time(live.lastSync, true) + " CAT"}
+            title={
+              "Last refresh " +
+              time(live.lastSync, true) +
+              " CAT" +
+              (!local && live.tasks.length
+                ? " · Checks linked issues every minute while visible"
+                : "")
+            }
             disabled={busy || !!replay}
             onClick={() =>
               readOnly
@@ -516,7 +579,11 @@ function Main() {
                     ws.cases.filter((item) => item.phase !== "Exercise closed")
                       .length
                   }{" "}
-                  active investigations
+                  active{" "}
+                  {ws.cases.filter((item) => item.phase !== "Exercise closed")
+                    .length === 1
+                    ? "investigation"
+                    : "investigations"}
                 </p>
               )}
             </div>
@@ -533,6 +600,7 @@ function Main() {
                 )
               ) : (
                 <>
+                  {page === "overview" && p.editable && <Download {...p} />}
                   <button className="btn" onClick={() => open("review")}>
                     <ShieldCheck />
                     Review checklist

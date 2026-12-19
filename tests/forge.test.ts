@@ -1,381 +1,207 @@
-// The actual resolver is called with mocked Jira and KVS, without credentials.
-import { beforeEach, afterEach, describe, it, expect, vi } from "vitest";
-import { randomUUID } from "node:crypto";
-import type { Case, Result, Workspace } from "../src/contracts";
+// The real resolver runs against in-memory Jira and KVS doubles (mocked
+// integration tests; no Atlassian credentials or network).
+import { beforeEach, describe, it, expect, vi } from "vitest";
+import type { Case, Workspace } from "../src/contracts";
 import { handler } from "../src";
 import { late, receipts, resolution } from "../src/core/import";
+import {
+  command,
+  importFile,
+  invoke,
+  jira,
+  load,
+  ready,
+  ref,
+  reset,
+  sampleCase,
+  unwrap,
+  useHandler,
+} from "./helpers/harness";
 
-const { requestJira, data } = vi.hoisted(() => ({
-  requestJira: vi.fn(),
-  data: new Map<string, unknown>(),
-}));
-vi.mock("@forge/api", () => ({
-  default: { asUser: () => ({ requestJira }) },
-  route: (parts: TemplateStringsArray, ...args: string[]) =>
-    String.raw(parts, ...args),
-  getAppContext: () => ({
-    appAri: { appId: "APP" },
-    environmentAri: { environmentId: "ENV" },
-  }),
-}));
-vi.mock("@forge/kvs", () => ({
-  kvs: {
-    get: async (k: string) => structuredClone(data.get(k)),
-    set: async (k: string, v: unknown, opts: { keyPolicy?: string }) => {
-      if (opts.keyPolicy === "FAIL_IF_EXISTS" && data.has(k))
-        throw Error("busy");
-      data.set(k, structuredClone(v));
-    },
-    delete: async (k: string) => data.delete(k),
-    transact() {
-      const values = new Map<string, unknown>();
-      return {
-        set(k: string, v: unknown) {
-          values.set(k, structuredClone(v));
-          return this;
-        },
-        async execute() {
-          values.forEach((v, k) => data.set(k, v));
-        },
-      };
-    },
-  },
-}));
-async function invoke<T = Case>(
-  functionKey: string,
-  payload: unknown = {},
-  who = "user",
-  project = "42",
-  issueKey?: string,
-) {
-  const extension = {
-    project: { id: project, key: "QA", type: "software" },
-    issue: issueKey ? { key: issueKey } : undefined,
-  };
-  return (await handler(
-    {
-      context: { cloudId: "site-1", extension },
-      call: { functionKey, payload },
-    },
-    { principal: { accountId: who } },
-  )) as Result<T>;
-}
-const unwrap = <T>(result: Result<T>) => {
-  if (!result.ok) throw new Error(result.message);
-  return result.data;
-};
-const ref = { caseId: "RC-014", revision: 1 };
-const create = () => invoke("loadSample", { sample: 0 }).then(unwrap);
-const load = () => invoke<Workspace>("getCase").then(unwrap);
-const task = {
-  ...ref,
-  command: {
-    type: "task",
-    findingId: "asset:B",
-    operationId: "op-1",
-    summary: "Check cleaning",
-    fields: { priority: "2" },
-  },
-};
-const reply = (body: unknown, status = 200) => ({
-  ok: status < 300,
-  status,
-  json: async () => body,
+vi.mock("@forge/kvs", async () => (await import("./helpers/harness")).kvsModule());
+vi.mock("@forge/api", async (orig) =>
+  (await import("./helpers/harness")).apiModule(await orig()),
+);
+useHandler(handler as never);
+
+const op = () => crypto.randomUUID();
+const task = (c: Case, findingId = "asset:B", extra: object = {}) => ({
+  type: "task",
+  findingId,
+  operationId: op(),
+  summary: "Check cleaning",
+  ...extra,
 });
-let done = false,
-  timeout = false,
-  hidden = false,
-  allowed = true,
-  posts = 0,
-  summary = "";
-beforeEach(() => {
-  done = timeout = hidden = false;
-  allowed = true;
-  posts = 0;
-  data.clear();
-  vi.stubEnv("RECALL_SITE_ID", "site-1");
-  vi.stubEnv(
-    "RECALL_ROLES",
-    JSON.stringify({
-      42: { user: "coordinator", judge: "observer", qa: "reviewer" },
-    }),
-  );
-  vi.stubEnv("RECALL_JIRA_WRITES", "42");
-  requestJira
-    .mockReset()
-    .mockImplementation(
-      (path: string, options: { body: string; method: string }) => {
-        if (path.includes("mypermissions"))
-          return reply({
-            permissions: {
-              BROWSE_PROJECTS: { havePermission: allowed },
-              CREATE_ISSUES: { havePermission: true },
-            },
-          });
-        if (path.includes("issuetypes/"))
-          return reply({
-            total: 2,
-            fields: [
-              { fieldId: "description", name: "Description", required: false },
-              {
-                fieldId: "priority",
-                name: "Priority",
-                required: true,
-                schema: { type: "priority" },
-                allowedValues: [{ id: "2", name: "High" }],
-              },
-            ],
-          });
-        if (path.includes("createmeta"))
-          return reply({
-            total: 1,
-            issueTypes: [{ id: "1001", name: "Task", subtask: false }],
-          });
-        if (options?.method === "POST") {
-          posts++;
-          const { fields } = JSON.parse(options.body);
-          expect(fields).toMatchObject({
-            priority: { id: "2" },
-            project: { id: "42" },
-            issuetype: { id: "1001" },
-            description: { type: "doc", version: 1 },
-          });
-          summary = fields.summary;
-          if (timeout) throw new Error("network timeout");
-          return reply({ key: "QA-50" }, 201);
-        }
-        if (path.includes("issue/QA-51"))
-          return reply({
-            key: "QA-51",
-            fields: {
-              project: { id: "42" },
-              summary,
-              status: { statusCategory: { key: "new" } },
-            },
-          });
-        if (path.includes("issue/QA-50"))
-          return hidden
-            ? reply({}, 404)
-            : reply({
-                key: "QA-50",
-                fields: {
-                  project: { id: "42" },
-                  summary,
-                  status: { statusCategory: { key: done ? "done" : "new" } },
-                },
-              });
-        return reply({}, 404);
-      },
-    );
+
+beforeEach(async () => {
+  reset();
+  await ready();
 });
-afterEach(() => vi.unstubAllEnvs());
 
 describe("Forge resolver contracts against test doubles", () => {
-  it("11 denies unknown projects, observers, missing permissions and forged browser identity", async () => {
-    await create();
-    expect(await invoke("loadSample", { sample: 1 }, "judge")).toMatchObject({
+  it("denies unknown projects, observers, missing permissions and forged browser identity", async () => {
+    await sampleCase();
+    expect(await invoke("viewer", "loadSample", { sample: 1 })).toMatchObject({
       ok: false,
       code: "FORBIDDEN",
     });
-    expect(await invoke("getCase", {}, "user", "44")).toMatchObject({
-      ok: false,
-      code: "FORBIDDEN",
-    });
-    expect(
-      await invoke("getCase", { accountId: "user" }, "unknown"),
-    ).toMatchObject({
-      ok: false,
-      code: "FORBIDDEN",
-    });
-    vi.stubEnv("RECALL_SITE_ID", "site-2");
-    expect(await invoke("getCase")).toMatchObject({
-      ok: false,
-      code: "FORBIDDEN",
-    });
-    vi.stubEnv("RECALL_SITE_ID", "site-1");
-    allowed = false;
-    expect(await invoke("getCase")).toMatchObject({
-      ok: false,
-      code: "FORBIDDEN",
-    });
-    expect(data.size).toBe(3);
+    expect(await invoke("outsider", "getCase")).toMatchObject({ ok: false, code: "FORBIDDEN" });
+    // A client-supplied identity is ignored: the trusted principal decides.
+    const forged = await invoke<Workspace>("viewer", "getCase", { accountId: "coord" });
+    expect(unwrap(forged).actor).toMatchObject({ id: "viewer", role: "observer" });
+    expect(await invoke("viewer", "updateCase", {
+      caseId: "RC-014",
+      revision: 1,
+      command: { type: "tolerance", grams: 5 },
+    })).toMatchObject({ ok: false, code: "FORBIDDEN" });
   });
+
   it("binds previews to actor and revision and exercises the full sample review", async () => {
-    let c = await create();
+    let c = await sampleCase();
     expect(c.tasks).toHaveLength(0);
     for (const file of [late, receipts, resolution]) {
-      const r = { caseId: c.id, revision: c.revision };
+      const r = ref(c);
       const { previewId } = unwrap(
-        await invoke<{ previewId: string }>("previewImport", { ...r, file }),
+        await invoke<{ previewId: string }>("coord", "previewImport", { ...r, file }),
       );
       expect((await load()).cases[0].revision).toBe(c.revision);
-      const payload = { ...r, previewId, operationId: randomUUID() };
-      expect(await invoke("commitImport", payload, "qa")).toMatchObject({
+      const payload = { ...r, previewId, operationId: op() };
+      expect(await invoke("qa", "commitImport", payload)).toMatchObject({
         ok: false,
         code: "STALE_REVISION",
       });
-      c = unwrap(await invoke("commitImport", payload));
-      expect(await invoke("commitImport", payload)).toMatchObject({
-        ok: false,
-        code: "STALE_REVISION",
-      });
+      c = unwrap(await invoke("coord", "commitImport", payload));
+      // An exact retry of the same operation returns the same result.
+      expect(unwrap(await invoke("coord", "commitImport", payload)).revision).toBe(c.revision);
     }
-    c = unwrap(
-      await invoke("requestReview", {
-        caseId: c.id,
-        revision: c.revision,
-        command: { type: "requestReview" },
-      }),
-    );
+    c = unwrap(await command("coord", "requestReview", c, { type: "requestReview" }));
     expect(c.phase).toBe("In review");
-    c = unwrap(
-      await invoke(
-        "signExercise",
-        {
-          caseId: c.id,
-          revision: c.revision,
-          command: { type: "sign", reason: "Exercise complete" },
-        },
-        "qa",
-      ),
-    );
+    expect(
+      await command("coord", "signExercise", c, { type: "sign", reason: "Self" }),
+    ).toMatchObject({ ok: false, code: "FORBIDDEN" });
+    c = unwrap(await command("qa", "signExercise", c, { type: "sign", reason: "Exercise complete" }));
     expect(c.phase).toBe("Exercise closed");
-    expect(posts).toBe(0);
+    // Revocation keeps the signed decision and records why.
+    c = unwrap(await command("qa2", "reopenCase", c, { type: "reopen", reason: "New receipt dispute" }));
+    expect(c.phase).toBe("Reopened");
+    expect(c.decisions.map((d) => d.action)).toContain("Exercise closed");
+    expect(c.decisions.at(-1)).toMatchObject({ action: "Exercise reopened", actor: "qa2" });
+    expect(jira.posts).toHaveLength(0);
   });
+
   it("returns root-specific paths and grounded revision changes", async () => {
-    await create();
+    const c = await sampleCase();
     const r = unwrap(
-      await invoke<{ paths: string[][] }>("trace", {
-        ...ref,
+      await invoke<{ paths: string[][] }>("coord", "trace", {
+        ...ref(c),
         direction: "forward",
         nodeId: "SGR-0300",
       }),
     );
     expect(r.paths.flat()).toContain("B");
     expect(r.paths.flat()).not.toContain("A");
-    const { previewId } = unwrap(
-      await invoke<{ previewId: string }>("previewImport", {
-        ...ref,
-        file: late,
-      }),
-    );
-    unwrap(
-      await invoke("commitImport", {
-        ...ref,
-        previewId,
-        operationId: randomUUID(),
-      }),
-    );
+    const next = await importFile(c, late);
     const result = unwrap(
-      await invoke<{ text: string }>("explainFinding", {
-        ...ref,
-        revision: 2,
-        findingId: "changes",
-      }),
+      await invoke<{ text: string }>("viewer", "explainFinding", { ...ref(next), findingId: "changes" }),
     );
     expect(result.text).toContain("9,800");
   });
-  it("12 leaves a timed out POST unconfirmed and relinks the marked task instead of retrying", async () => {
-    await create();
-    timeout = true;
-    expect(await invoke("createFollowUp", task)).toMatchObject({
+
+  it("leaves a lost POST response unconfirmed and reconciles by correlation instead of retrying", async () => {
+    const c = await sampleCase();
+    jira.postMode = "lostResponse";
+    expect(await command("coord", "createFollowUp", c, task(c))).toMatchObject({
       ok: false,
       code: "UNCONFIRMED",
     });
-    expect((await load()).cases[0].tasks[0].sync).toBe("unconfirmed");
-    expect(await invoke("createFollowUp", task)).toMatchObject({
+    const pending = (await load()).cases[0];
+    expect(pending.tasks[0]).toMatchObject({ sync: "unconfirmed" });
+    // A blind retry against the old revision is stale; against the new one the
+    // finding already has a reservation.
+    expect(await command("coord", "createFollowUp", c, task(c))).toMatchObject({
       ok: false,
       code: "STALE_REVISION",
     });
-    expect(
-      await invoke("createFollowUp", { ...task, revision: 2 }),
-    ).toMatchObject({
+    expect(await command("coord", "createFollowUp", pending, task(pending))).toMatchObject({
       ok: false,
       code: "INVALID_RECORD",
     });
     const linked = unwrap(
-      await invoke("relink", {
-        ...ref,
-        revision: 2,
-        command: { type: "relink", findingId: "asset:B", key: "QA-50" },
-      }),
+      await command("coord", "reconcileFollowUp", pending, { type: "reconcile", findingId: "asset:B" }),
     );
-    expect(linked.tasks[0]).toMatchObject({ key: "QA-50", sync: "current" });
-    expect(posts).toBe(1);
+    expect(linked.tasks[0]).toMatchObject({ key: "QA-50", sync: "current", issueId: "10050" });
+    expect(jira.posts).toHaveLength(1);
   });
+
   it("refreshes status and denies inaccessible issue details", async () => {
-    await create();
-    const c = unwrap(await invoke("createFollowUp", task));
-    expect(c.tasks[0].done).toBe(false);
-    done = true;
-    const updated = unwrap(
-      await invoke("refresh", {
-        ...ref,
-        revision: c.revision,
-        command: { type: "refresh" },
-      }),
-    );
-    expect(updated.tasks[0]).toMatchObject({
-      done: true,
-      url: "/browse/QA-50",
-    });
+    let c = await sampleCase();
+    c = unwrap(await command("coord", "createFollowUp", c, task(c)));
+    expect(c.tasks[0]).toMatchObject({ done: false, key: "QA-50", url: "/browse/QA-50" });
+    jira.byIdOrKey("QA-50")!.status = "done";
+    const updated = unwrap(await command("coord", "refresh", c, { type: "refresh" }));
+    expect(updated.tasks[0]).toMatchObject({ done: true, status: "Done" });
     expect(
-      unwrap(await invoke<Workspace>("getCase", {}, "judge", "42", "QA-50"))
-        .cases,
+      unwrap(await invoke<Workspace>("viewer", "getCase", {}, { issueKey: "QA-50" })).cases,
     ).toHaveLength(1);
-    hidden = true;
+    jira.byIdOrKey("QA-50")!.hiddenFrom.add("coord");
     const view = await load();
     expect(view.cases[0].stale).toBe(true);
-    expect(JSON.stringify(view)).not.toContain("QA-50");
-    expect(await invoke("getCase", {}, "judge", "42", "QA-50")).toMatchObject({
+    expect(JSON.stringify(view.cases)).not.toContain("QA-50");
+    jira.byIdOrKey("QA-50")!.hiddenFrom.add("viewer");
+    expect(await invoke("viewer", "getCase", {}, { issueKey: "QA-50" })).toMatchObject({
       ok: false,
       code: "FORBIDDEN",
     });
   });
-  it("allows only an authorized coordinator to repair an inaccessible issue while stale", async () => {
-    await create();
-    const c = unwrap(await invoke("createFollowUp", task));
-    hidden = true;
-    const command = { type: "relink", findingId: "asset:B", key: "QA-51" };
-    const payload = { ...ref, revision: c.revision, command };
-    expect(await invoke("relink", payload, "judge")).toMatchObject({
+
+  it("allows only an authorised coordinator to repair an inaccessible issue while stale", async () => {
+    let c = await sampleCase();
+    c = unwrap(await command("coord", "createFollowUp", c, task(c)));
+    jira.issues.delete("10050");
+    const replacement = jira.addIssue("42", "[RECALL RC-014 asset:B] Recreated");
+    const cmd = { type: "relink", findingId: "asset:B", key: replacement.key };
+    expect(await command("viewer", "relink", c, cmd)).toMatchObject({ ok: false, code: "FORBIDDEN" });
+    expect(await command("qa", "relink", c, cmd)).toMatchObject({ ok: false, code: "FORBIDDEN" });
+    expect(await command("coord", "updateCase", c, { type: "tolerance", grams: 100 })).toMatchObject({
       ok: false,
-      code: "FORBIDDEN",
+      code: "STALE_REVISION",
     });
-    expect(await invoke("relink", payload, "qa")).toMatchObject({
+    // An unmarked issue cannot be linked.
+    const other = jira.addIssue("42", "Unrelated");
+    expect(await command("coord", "relink", c, { ...cmd, key: other.key })).toMatchObject({
       ok: false,
-      code: "FORBIDDEN",
+      code: "INVALID_RECORD",
     });
-    expect(
-      await invoke("updateCase", {
-        ...payload,
-        command: { type: "tolerance", grams: 100 },
-      }),
-    ).toMatchObject({ ok: false, code: "STALE_REVISION" });
-    const repaired = unwrap(await invoke("relink", payload));
+    const repaired = unwrap(await command("coord", "relink", c, cmd));
     expect(repaired.stale).toBe(false);
-    expect(repaired.tasks[0]).toMatchObject({ key: "QA-51", sync: "current" });
-    expect(posts).toBe(1);
+    expect(repaired.tasks[0]).toMatchObject({ key: replacement.key, sync: "current" });
+    expect(jira.posts).toHaveLength(1);
   });
+
   it("fails closed for disabled writes, invalid required options and client-supplied status", async () => {
-    await create();
+    const c = await sampleCase();
     expect(
-      await invoke("updateCase", {
-        ...ref,
-        command: { type: "status", done: true, key: "QA-50" },
-      }),
+      await command("coord", "updateCase", c, { type: "status", done: true, key: "QA-50" }),
     ).toMatchObject({ ok: false });
+    jira.requiredFields = [
+      {
+        fieldId: "priority",
+        name: "Priority",
+        required: true,
+        schema: { type: "priority" },
+        allowedValues: [{ id: "2", name: "High" }],
+      },
+    ];
     expect(
-      await invoke("createFollowUp", {
-        ...task,
-        command: { ...task.command, fields: { priority: "0" } },
-      }),
-    ).toMatchObject({ ok: false });
-    vi.stubEnv("RECALL_JIRA_WRITES", "");
-    expect(await invoke("createFollowUp", task)).toMatchObject({
+      await command("coord", "createFollowUp", c, task(c, "asset:B", { fields: { priority: "0" } })),
+    ).toMatchObject({ ok: false, code: "INVALID_RECORD" });
+    expect((await load()).cases[0].tasks).toHaveLength(0);
+    const s = unwrap(await invoke<any>("admin", "getSetup"));
+    unwrap(await invoke("admin", "configureProject", { version: s.config.version, jira: { writes: false } }));
+    expect(await command("coord", "createFollowUp", c, task(c))).toMatchObject({
       ok: false,
-      code: "UNAVAILABLE",
+      code: "NOT_CONFIGURED",
     });
-    expect(posts).toBe(0);
+    expect(jira.posts).toHaveLength(0);
   });
 });

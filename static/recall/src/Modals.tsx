@@ -1,3 +1,4 @@
+import { ForgeTaskForm } from "./Admin";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   Check,
@@ -353,6 +354,10 @@ function Importer(p: Props & { receipt: boolean }) {
   );
 }
 function TaskForm(p: Props) {
+  if (!local) return <ForgeTaskForm {...p} />;
+  return <LocalTaskForm {...p} />;
+}
+function LocalTaskForm(p: Props) {
   const { c, a, run, focusId, busy } = p;
   const f = a.findings.find((f) => f.id === focusId),
     existing = c.tasks.find((t) => t.findingId === focusId);
@@ -687,7 +692,18 @@ export default function Modals(p: Props & { popup: Popup; error: string }) {
             <textarea value={reason} onChange={(e) => set(e.target.value)} />
           </label>
           <div className="actions">
-            {(["accepted", "rejected"] as const).map((verdict) => (
+            {ev.state !== "pending" && (
+              <button
+                className="btn"
+                disabled={!editable || busy || actor.role !== "reviewer" || !reason.trim()}
+                onClick={() =>
+                  run({ type: "revokeEvidence", evidenceId: id, reason })
+                }
+              >
+                Revoke {ev.state} decision
+              </button>
+            )}
+            {ev.state === "pending" && (["accepted", "rejected"] as const).map((verdict) => (
               <button
                 key={verdict}
                 className="btn"

@@ -696,7 +696,10 @@ const links = {
   changes: "timeline",
 };
 type Topic = keyof typeof topics | "finding";
+import { Rovo } from "./Rovo";
 function AtlasPanel({
+  projectKey,
+  live,
   a,
   c,
   go,
@@ -780,9 +783,12 @@ function AtlasPanel({
         <ShieldCheck size={18} />
         <span>
           <strong>Read-only · Deterministic explanations</strong> · Based on
-          accessible records. Rovo is not connected.
+          accessible records. No AI-generated answers in this panel.
         </span>
       </div>
+      {import.meta.env.MODE === "forge" && live === c && (
+        <Rovo project={projectKey} id={c.id} />
+      )}
       <div className="rx-columns rx-atlas">
         <section className="panel">
           <div className="rx-head">

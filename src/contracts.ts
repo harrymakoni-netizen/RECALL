@@ -87,6 +87,16 @@ export interface Task {
   done: boolean;
   sync: "current" | "unconfirmed" | "missing";
   url?: string;
+  /** Forge only. Stable Jira issue ID; keys can change when issues move. */
+  issueId?: string;
+  /** Forge only. Correlation ID written to the issue's recall-link property. */
+  operationId?: string;
+  /** Forge only. Time the creation request was reserved, for reconciliation. */
+  reservedAt?: string;
+  /** Forge only. Jira status name read as the current user at last refresh. */
+  status?: string;
+  /** Forge only. Assignee display name read as the current user. */
+  assignee?: string;
 }
 export interface Decision {
   actor: string;
@@ -199,6 +209,8 @@ export type Command =
       summary: string;
       operationId: string;
       fields?: Record<string, unknown>;
+      /** Forge only. Jira account ID validated against assignable users. */
+      assignee?: string;
     }
   | { type: "status"; key: string; done: boolean }
   | { type: "refresh" }
@@ -209,8 +221,16 @@ export type Command =
       verdict: "accepted" | "rejected";
       reason: string;
     }
+  /** Returns an accepted or rejected item to pending, with a reason. */
+  | { type: "revokeEvidence"; evidenceId: string; reason: string }
   | { type: "requestReview" }
-  | { type: "sign"; reason: string };
+  | { type: "sign"; reason: string }
+  /** Withdraws a pending review or reopens a closed exercise with a reason. */
+  | { type: "reopen"; reason: string }
+  /** Forge only. Searches Jira for an unconfirmed creation by correlation ID. */
+  | { type: "reconcile"; findingId: string }
+  /** Forge only. Releases an unconfirmed reservation after a confirmed absence. */
+  | { type: "release"; findingId: string };
 export interface AtlasAnswer {
   text: string;
   sources: string[];
@@ -222,9 +242,20 @@ export interface Workspace {
   actor: Actor;
   issueKey?: string;
   projectUrl?: string;
+  /** Forge only. Installation and project onboarding state. */
+  setup?: SetupState;
 }
 export interface Service {
   taskMetadata?(c: Case): Promise<TaskMetadata>;
+  /** Forge only. Server-built Jira follow-up preview for an open finding. */
+  previewFollowUp?(c: Case, findingId: string): Promise<FollowUpPreview>;
+  /** Forge only. Onboarding and administration. */
+  setup?(): Promise<SetupState>;
+  initialise?(): Promise<SetupState>;
+  configure?(change: ConfigChange): Promise<SetupState>;
+  searchUsers?(query: string): Promise<UserRef[]>;
+  searchAssignees?(query: string): Promise<UserRef[]>;
+  archiveCase?(c: Case, confirm: string): Promise<void>;
   load(): Promise<Workspace>;
   create(sample: number): Promise<Case>;
   preview(c: Case, file: ImportFile): Promise<Case>;
@@ -236,7 +267,8 @@ export type ErrorCode =
   | "STALE_REVISION"
   | "INVALID_RECORD"
   | "UNCONFIRMED"
-  | "UNAVAILABLE";
+  | "UNAVAILABLE"
+  | "NOT_CONFIGURED";
 export type Result<T> =
   | { ok: true; data: T }
   | { ok: false; code: ErrorCode; message: string; field?: string };
@@ -250,4 +282,67 @@ export interface TaskMetadata {
     name: string;
     options?: { id: string; value: string }[];
   }[];
+}
+
+/** Installation onboarding and project configuration (Forge only). */
+export interface UserRef {
+  accountId: string;
+  displayName: string;
+}
+export interface ProjectConfig {
+  schema: 1;
+  projectId: string;
+  projectKey: string;
+  version: number;
+  initialisedBy: string;
+  initialisedAt: string;
+  updatedBy: string;
+  updatedAt: string;
+  /** Role for users with Browse Projects but no explicit membership. */
+  defaultRole: "observer" | "none";
+  members: Record<string, Role>;
+  jira: { writes: boolean; issueTypeId?: string; issueTypeName?: string };
+}
+export interface ConfigChange {
+  version: number;
+  defaultRole?: "observer" | "none";
+  members?: Record<string, Role | null>;
+  jira?: { writes: boolean; issueTypeId?: string };
+}
+export interface SetupCheck {
+  label: string;
+  ok: boolean;
+  detail: string;
+}
+export interface SetupState {
+  status: "uninitialised" | "ready";
+  project: { id: string; key: string };
+  user: {
+    accountId: string;
+    role: Role | null;
+    canBrowse: boolean;
+    canCreateIssues: boolean;
+    canAdminister: boolean;
+  };
+  checks: SetupCheck[];
+  /** Present for project administrators only. */
+  config?: ProjectConfig;
+  issueTypes?: { id: string; name: string }[];
+  names?: Record<string, string>;
+  audit?: { time: string; actor: string; action: string; detail: string }[];
+  /** Case ID → time a Jira event for a linked issue arrived after the last refresh. */
+  events?: Record<string, string>;
+}
+export interface FollowUpPreview {
+  findingId: string;
+  operationId: string;
+  marker: string;
+  summary: string;
+  project: { id: string; key: string };
+  issueType: { id: string; name: string } | null;
+  sections: { heading: string; lines: string[] }[];
+  suggestedRole: string;
+  fields: TaskMetadata["fields"];
+  writesEnabled: boolean;
+  blocked?: string;
 }
