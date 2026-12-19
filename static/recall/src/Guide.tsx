@@ -117,7 +117,7 @@ export function steps(c: Case, a: Analysis, seen: string[], nav: Nav): Step[] {
       act: () => nav.open("import"),
     },
     {
-      title: duplicate ? "Discover " + duplicate.title.toLowerCase() : "Check receipts for duplicates",
+      title: duplicate ? "Discover " + duplicate.title.charAt(0).toLowerCase() + duplicate.title.slice(1) : "Check receipts for duplicates",
       detail: duplicate ? duplicate.explanation : "Distribution compares receipt claims side by side.",
       done: receipts && has("distribution"),
       act: () => nav.go("distribution"),
