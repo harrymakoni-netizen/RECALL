@@ -1,5 +1,6 @@
 import { Download } from "./Download";
 import { observeJira } from "./sync";
+import { markSeen } from "./Guide";
 import React, { useState, useEffect, useMemo } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -108,6 +109,7 @@ function Main() {
   const a = useMemo(() => c && analyze(c), [c]);
   const history = useMemo(() => live && historyFor?.(live), [live]);
   function go(key: string) {
+    markSeen(key);
     setPage(key);
     setMenu(false);
     setSwitcher(false);
@@ -123,6 +125,8 @@ function Main() {
     if (local) localStorage.setItem("recall.active", next.id);
   }
   function open(name: Popup, id = "") {
+    markSeen("popup:" + name);
+    if (id) markSeen(name + ":" + id);
     setError("");
     setSwitcher(false);
     focus(id);

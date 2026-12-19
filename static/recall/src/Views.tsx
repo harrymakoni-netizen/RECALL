@@ -1,5 +1,5 @@
 import { ArchiveCase, ProjectAccess } from "./Admin";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Boxes,
   Scale,
@@ -27,6 +27,7 @@ import { analyze } from "@/core/analysis";
 import { accepted } from "@/core/findings";
 import type { Workspace, Finding } from "@/contracts";
 import Factory from "./Factory";
+import { GuideStrip, markSeen, steps, useGuide } from "./Guide";
 import {
   type Props,
   local,
@@ -114,6 +115,9 @@ function Decision({ c, a, go, open }: Props) {
   const target = sorted(a.findings).find((f) => evidenceRules.includes(f.rule));
   const duplicate = a.findings.some((f) => f.rule === "duplicate");
   const paradox = tasksOk && m.balanced && r.missing > 0;
+  useEffect(() => {
+    if (c.receipts.length) markSeen("decision");
+  }, [c.receipts.length]);
   const facts = [
     {
       label: "Jira follow-ups",
@@ -276,8 +280,10 @@ export function Overview(p: Props) {
       click: () => go("distribution"),
     },
   ];
+  const guide = steps(c, a, useGuide().seen, { go, open });
   return (
     <div className="stack">
+      <GuideStrip list={guide} open={() => open("help")} />
       <div className="metrics panel">
         {metrics.map(({ label, value, suffix, Icon, color, click }) => (
           <button key={label} onClick={click}>

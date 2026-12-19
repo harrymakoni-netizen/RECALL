@@ -1,5 +1,6 @@
 import { ForgeTaskForm } from "./Admin";
 import { useEffect, useState, type ReactNode } from "react";
+import { GuideList, setGuideHidden, steps, useGuide } from "./Guide";
 import {
   Check,
   ChevronRight,
@@ -873,27 +874,13 @@ export default function Modals(p: Props & { popup: Popup; error: string }) {
     case "help":
       content = (
         <>
-          <h2>The missing 80 kilograms</h2>
-          <p>Start with the sugar lot investigation. All data is synthetic.</p>
-          <ol>
-            {[
-              "Inspect the gap in Material Balance. Import the late production record.",
-              "Follow Run B in the graph. Check the Tank 1 interval.",
-              "Import recovery receipts. Compare completed tasks with the outstanding bottles in Distribution.",
-              "Import reviewed evidence. Inspect the checklist and request independent review.",
-              "Import a consumption correction to test whether review remains valid.",
-            ].map((step) => (
-              <li key={step}>{step}</li>
-            ))}
-          </ol>
-          <button
-            className="btn primary"
-            disabled={!editable}
-            onClick={() => open("import")}
-          >
-            <Upload />
-            Import records
-          </button>
+          <h2>Guided evaluation</h2>
+          <p>
+            Ten steps through {c.id} using real functionality. Each step
+            completes from the investigation records or when you open the
+            screen. All data is synthetic.
+          </p>
+          <HelpSteps {...p} />
         </>
       );
       break;
@@ -909,5 +896,20 @@ export default function Modals(p: Props & { popup: Popup; error: string }) {
         )}
       </div>
     </Dialog>
+  );
+}
+
+function HelpSteps(p: Props) {
+  const { seen, hidden } = useGuide();
+  const a = analyze(p.c);
+  return (
+    <>
+      <GuideList list={steps(p.c, a, seen, { go: p.go, open: p.open })} close={p.close} />
+      {hidden && (
+        <button className="textBtn" onClick={() => setGuideHidden(false)}>
+          Show the progress strip on the Command Centre
+        </button>
+      )}
+    </>
   );
 }
