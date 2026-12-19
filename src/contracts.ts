@@ -252,6 +252,7 @@ export interface Service {
   initialise?(): Promise<SetupState>;
   configure?(change: ConfigChange): Promise<SetupState>;
   searchUsers?(query: string): Promise<UserRef[]>;
+  searchAssignees?(query: string): Promise<UserRef[]>;
   archiveCase?(c: Case, confirm: string): Promise<void>;
   load(): Promise<Workspace>;
   create(sample: number): Promise<Case>;

@@ -245,7 +245,15 @@ export class FakeJira {
     }
     if (p === "/rest/api/3/user/assignable/search") {
       const project = this.projects.find((x) => x.key === q.get("project"))!;
-      const id = q.get("accountId")!;
+      const id = q.get("accountId");
+      if (!id) {
+        const query = (q.get("query") ?? "").toLowerCase();
+        return reply(
+          Object.entries(this.users)
+            .filter(([uid, u]) => this.has(uid, project.id, "ASSIGN_ISSUES") && u.name.toLowerCase().includes(query))
+            .map(([accountId, u]) => ({ accountId, displayName: u.name })),
+        );
+      }
       return reply(
         this.has(id, project.id, "ASSIGN_ISSUES") || this.has(id, project.id, "CREATE_ISSUES")
           ? [{ accountId: id, displayName: this.users[id].name }]

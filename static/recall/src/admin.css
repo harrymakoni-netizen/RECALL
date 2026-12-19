@@ -1,0 +1,48 @@
+/* Forge onboarding and administration. Reuses shared tokens from style.css. */
+.onboard {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 40px 20px;
+  display: grid;
+  gap: var(--g);
+}
+.onboard h1 {
+  margin: 0;
+  font-size: 20px;
+}
+.onboard .row {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+.muted {
+  color: var(--muted);
+}
+.checks .line,
+.memberList .line {
+  padding: 10px 20px;
+}
+.memberList .line {
+  padding: 8px 0;
+}
+.field {
+  display: grid;
+  gap: 6px;
+  font-weight: 550;
+  max-width: 420px;
+}
+.toggle {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.toggle input {
+  margin-top: 3px;
+}
+.previewSection ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+.previewSection li {
+  margin-bottom: 4px;
+}

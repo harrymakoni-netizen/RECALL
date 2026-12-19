@@ -111,6 +111,13 @@ describe("follow-up creation", () => {
     expect(latest.decisions.at(-1)!.action).toBe("Jira rejected request");
   });
 
+  it("offers only assignable users to coordinators", async () => {
+    const users = unwrap(await invoke<{ accountId: string }[]>("coord", "searchAssignees", { query: "i" }));
+    expect(users.map((u) => u.accountId)).toContain("inv");
+    expect(users.map((u) => u.accountId)).not.toContain("viewer");
+    expect(await invoke("viewer", "searchAssignees", { query: "i" })).toMatchObject({ ok: false, code: "FORBIDDEN" });
+  });
+
   it("rejects assignees Jira would not accept and non-coordinators", async () => {
     expect(await command("coord", "createFollowUp", c, task("receipt:S4", { assignee: "outsider" }))).toMatchObject({ ok: false, code: "INVALID_RECORD" });
     expect(await command("inv", "createFollowUp", c, task("receipt:S4"))).toMatchObject({ ok: false, code: "FORBIDDEN" });

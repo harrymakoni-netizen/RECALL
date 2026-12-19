@@ -17,7 +17,7 @@ import { applyCommand } from "./core/commands";
 import { explain } from "./core/atlas";
 import { sample } from "./core/import";
 import { authorize, type Access } from "./adapters/access";
-import { taskMetadata } from "./adapters/jira";
+import { assignableUsers, taskMetadata } from "./adapters/jira";
 import {
   archive,
   audit,
@@ -203,6 +203,12 @@ define("previewFollowUp", async (a, raw) => {
   const r = z.strictObject({ ...ref, findingId: id, operationId: uuid }).parse(raw);
   const { saved } = await current(a, r);
   return previewFollowUp(saved, a, r.findingId, r.operationId);
+});
+
+define("searchAssignees", async (a, raw) => {
+  if (a.role !== "coordinator" || !a.permissions.assign) return forbidden();
+  const { query } = z.strictObject({ query: z.string().trim().min(1).max(60) }).parse(raw);
+  return assignableUsers(a.projectKey, query);
 });
 
 // ---------------------------------------------------------------- writes

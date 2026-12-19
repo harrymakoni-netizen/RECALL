@@ -304,6 +304,18 @@ export async function displayNames(ids: string[]) {
   return names;
 }
 
+/** Users Jira would accept as assignee in the project, for the preview. */
+export async function assignableUsers(projectKey: string, query: string) {
+  const raw = await get(
+    route`/rest/api/3/user/assignable/search?project=${projectKey}&query=${query}&maxResults=20`,
+  );
+  return z
+    .array(user)
+    .parse(raw)
+    .filter((u) => u.accountType !== "app" && u.active !== false)
+    .map(({ accountId, displayName }) => ({ accountId, displayName }));
+}
+
 export async function assignable(projectKey: string, accountId: string) {
   const raw = await get(
     route`/rest/api/3/user/assignable/search?project=${projectKey}&accountId=${accountId}`,

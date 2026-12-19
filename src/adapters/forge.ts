@@ -83,6 +83,7 @@ export const service: Service = {
   configure: (change: ConfigChange) =>
     call<SetupState>("configureProject", { ...change }),
   searchUsers: (query) => call<UserRef[]>("searchUsers", { query }),
+  searchAssignees: (query) => call<UserRef[]>("searchAssignees", { query }),
   archiveCase: async (c, confirm) => {
     await call("archiveCase", { ...ref(c), confirm });
   },

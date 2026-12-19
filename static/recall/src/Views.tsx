@@ -1,3 +1,4 @@
+import { ArchiveCase, ProjectAccess } from "./Admin";
 import { useState } from "react";
 import {
   Boxes,
@@ -714,7 +715,7 @@ export function Tasks(p: Props) {
       <Info>
         {local
           ? "Local simulation · Status changes and follow-ups stay in this browser."
-          : "Sample keys are exercise records. Refresh to synchronize live Jira links."}{" "}
+          : "Follow-ups are real Jira issues in this project. Refresh to read their current status."}{" "}
         Completing a task does not verify evidence.
       </Info>
       <section className="panel">
@@ -776,7 +777,9 @@ export function Tasks(p: Props) {
                   <option>Open</option>
                 </select>
               ) : (
-                <b>{t.done ? "Done" : "Open"}</b>
+                <b title={t.assignee ? "Assignee · " + t.assignee : undefined}>
+                  {t.status ?? (t.done ? "Done" : "Open")}
+                </b>
               )}
             </div>
           );
@@ -904,6 +907,8 @@ export function Settings(p: Props) {
           </button>
         </form>
       </section>
+      {!local && <ProjectAccess service={p.service} />}
+      {!local && <ArchiveCase {...p} />}
       <section className="panel pad">
         <h2>Data management</h2>
         <p>

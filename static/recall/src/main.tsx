@@ -48,6 +48,7 @@ import Modals from "./Modals";
 import Factory from "./Factory";
 import Graph from "./Graph";
 import { Timeline, Scenarios, Atlas } from "./Extras";
+import { Onboarding } from "./Admin";
 import "./style.css";
 
 const nav = [
@@ -127,7 +128,9 @@ function Main() {
     setBusy(true);
     setError("");
     try {
-      if (local) {
+      // Build-time branch: the Forge bundle never contains the local adapter,
+      // so production cannot fall back to browser storage or simulated Jira.
+      if (import.meta.env.MODE !== "forge") {
         const adapter = await import("@/adapters/local");
         service = adapter.service;
         historyFor = adapter.historyFor;
@@ -157,6 +160,8 @@ function Main() {
   }
   useEffect(() => {
     void load();
+    // Cross-tab staleness only applies to the local browser-storage build.
+    if (import.meta.env.MODE === "forge") return;
     const changed = (e: StorageEvent) => {
       if (e.key === "recall.workspace.v1") setStale(true);
     };
@@ -242,6 +247,8 @@ function Main() {
       </div>
     );
   if (ws.issueKey) return <Issue ws={ws} refresh={load} error={error} />;
+  if (ws.setup && (ws.setup.status !== "ready" || !ws.setup.user.role))
+    return <Onboarding ws={ws} service={service} reload={load} />;
   if (!live || !c || !a)
     return (
       <div className="splash">

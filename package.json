@@ -7,7 +7,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run tests",
     "build": "npm run typecheck && npm test && vite build",
-    "build:forge": "npm run typecheck && npm test && vite build --mode forge",
+    "build:forge": "npm run typecheck && npm test && vite build --mode forge && node scripts/verify-forge-bundle.mjs",
+    "validate:manifest": "vitest run tests/manifest.test.ts",
     "e2e": "playwright test"
   },
   "dependencies": {
@@ -34,5 +35,8 @@
     "vite": "^7.3.8",
     "vitest": "^4.1.12",
     "yaml": "^2.9.1"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }
