@@ -114,10 +114,11 @@ Engine probe on RC-014 matched every expected value: base gap 80,000 g; direct r
 
 ### A-13 · Low · Upstream advisory in a transitive dependency
 
-- **Where:** `@forge/bridge` 7.5.1 → `@atlaskit/adf-schema` → `prosemirror-view` (paste-handling XSS advisory; `npm audit` reports 5 high entries for this one chain).
-- **Consequence:** none observed for RECALL. It renders no rich-text editor, and the Forge bundle contains no ProseMirror code (checked by searching `static/recall/dist`).
-- **Correction:** none available: 7.5.1 is the latest `@forge/bridge`. `npm audit fix --force` would downgrade it and is not applied.
-- **Status:** Documented. Re-check when Atlassian publishes a new bridge release.
+- **Where:** `@forge/bridge` 7.5.1 → `@atlaskit/editor-prosemirror` (pins `prosemirror-view` 1.41.5; its latest 9.1.0 pins 1.41.9) → `prosemirror-view`. Advisory GHSA-c8x8-7fp4-3x9w, paste-handling XSS, fixed in 1.42.3.
+- **Consequence:** none observed for RECALL: it renders no rich-text editor and the Forge bundle contains no ProseMirror code.
+- **Correction:** a single npm override, `"prosemirror-view": "~1.42.3"`, resolving to 1.42.9 everywhere. `npm audit fix --force` was not used.
+- **Verification:** `npm audit` reports 0 vulnerabilities; 150 tests, typecheck and `build:forge` pass; no ProseMirror code in `static/recall/dist`.
+- **Status:** Fixed. Remove the override once `@forge/bridge` ships a patched dependency.
 
 ## Not verified by this audit
 
