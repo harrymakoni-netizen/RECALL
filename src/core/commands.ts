@@ -192,10 +192,21 @@ export function applyCommand(
       reason = requireValue(command.reason);
       next.phase = "Exercise closed";
       break;
+    case "reopen":
+      // Withdraws a pending review or revokes a closed exercise. The signed
+      // decision stays in the trail; only the phase and a new revision change.
+      allow(coordinator || reviewer);
+      if (c.phase !== "In review" && c.phase !== "Exercise closed")
+        fail("INVALID_RECORD", "Only a review or closed exercise can reopen.");
+      action =
+        c.phase === "In review" ? "Review withdrawn" : "Exercise reopened";
+      reason = requireValue(command.reason);
+      next.phase = "Reopened";
+      break;
     default:
       fail("INVALID_RECORD", "Unknown operation");
   }
-  if (!["requestReview", "sign"].includes(command.type))
+  if (!["requestReview", "sign", "reopen"].includes(command.type))
     next.phase =
       c.phase === "Exercise closed" || c.phase === "Reopened"
         ? "Reopened"

@@ -1,41 +1,28 @@
-import api, { type Route, getAppContext, route } from "@forge/api";
+// Jira Cloud REST v3 through Forge. Every call runs as the current user
+// (api.asUser) so Jira enforces that user's permissions and issue security.
+import api, { type Route, route } from "@forge/api";
 import { z } from "zod";
-import type {
-  Actor,
-  Case,
-  Task,
-  TaskMetadata,
-  Command,
-  Finding,
-} from "../contracts";
+import type { TaskMetadata } from "../contracts";
+import type { FollowUpDraft } from "../core/followup";
 import { fail, forbidden } from "./store";
 
-const key = z.string().regex(/^[A-Z][A-Z0-9_]*$/);
-const issueKey = z.string().regex(/^[A-Z][A-Z0-9_]*-\d+$/);
-const contextSchema = z.object({
-  cloudId: z.string().min(1),
-  accountId: z.string().min(1),
-  extension: z.object({
-    project: z.object({
-      id: z.string().regex(/^\d+$/),
-      key,
-      type: z.string().optional(),
-    }),
-    issue: z.object({ key: issueKey }).optional(),
-  }),
-});
-const roles = z.record(
-  z.string(),
-  z.record(
-    z.string(),
-    z.enum(["coordinator", "reviewer", "investigator", "observer"]),
-  ),
-);
+export const issueKeyPattern = z.string().regex(/^[A-Z][A-Z0-9_]*-\d+$/);
+export const PROPERTY = "recall-link";
 
+type Response = Awaited<ReturnType<ReturnType<typeof api.asUser>["requestJira"]>>;
+
+async function request(path: Route, init?: Parameters<ReturnType<typeof api.asUser>["requestJira"]>[1]) {
+  try {
+    return await api.asUser().requestJira(path, init);
+  } catch {
+    return fail("UNAVAILABLE", "Jira could not be reached. Retry shortly.");
+  }
+}
+
+/** GET with a short, bounded retry for 429 and 5xx only. */
 async function get(path: Route, allowMissing = false): Promise<unknown> {
-  const client = api.asUser();
   for (let attempt = 0; attempt < 3; attempt++) {
-    const r = await client.requestJira(path);
+    const r: Response = await request(path);
     if (r.ok) return r.json();
     if (r.status === 404 && allowMissing) return null;
     if ([401, 403, 404].includes(r.status)) forbidden();
@@ -46,127 +33,136 @@ async function get(path: Route, allowMissing = false): Promise<unknown> {
   }
   return fail("UNAVAILABLE", "Jira read failed. Please refresh later.");
 }
-export async function authorize(context: unknown) {
-  const parsed = contextSchema.safeParse(context);
-  if (!parsed.success || parsed.data.cloudId !== process.env.RECALL_SITE_ID)
-    return forbidden();
-  const {
-    accountId,
-    extension: { project, issue },
-  } = parsed.data;
-  const mapping = roles.safeParse(JSON.parse(process.env.RECALL_ROLES ?? "{}"));
-  const projectRoles = mapping.data?.[project.id];
-  if (!projectRoles || !Object.hasOwn(projectRoles, accountId))
-    return forbidden();
-  const actor: Actor = {
-    id: accountId,
-    projectId: project.id,
-    role: projectRoles[accountId],
-  };
+
+// ---------------------------------------------------------------- permissions
+
+export interface Permissions {
+  browse: boolean;
+  create: boolean;
+  administer: boolean;
+  assign: boolean;
+}
+export async function myPermissions(projectId: string): Promise<Permissions> {
   const allowed = z.object({ havePermission: z.boolean() });
   const { permissions } = z
     .object({ permissions: z.record(z.string(), allowed) })
     .parse(
       await get(
-        route`/rest/api/3/mypermissions?projectId=${project.id}&permissions=BROWSE_PROJECTS,CREATE_ISSUES`,
+        route`/rest/api/3/mypermissions?projectId=${projectId}&permissions=BROWSE_PROJECTS,CREATE_ISSUES,ADMINISTER_PROJECTS,ASSIGN_ISSUES`,
       ),
     );
-  if (!permissions.BROWSE_PROJECTS?.havePermission) return forbidden();
-  if (issue && !(await issueInfo(actor, issue.key))) return forbidden();
-  const { appAri, environmentAri } = getAppContext();
-  const projectType = ["software", "business", "service_desk"].includes(
-    project.type ?? "",
-  )
-    ? project.type
-    : "software";
+  const has = (k: string) => permissions[k]?.havePermission === true;
   return {
-    actor,
-    projectKey: project.key,
-    issueKey: issue?.key,
-    projectUrl: `/jira/${projectType}/projects/${project.key}/apps/${appAri.appId}/${environmentAri.environmentId}`,
-    mayCreate:
-      permissions.CREATE_ISSUES?.havePermission === true &&
-      actor.role === "coordinator",
+    browse: has("BROWSE_PROJECTS"),
+    create: has("CREATE_ISSUES"),
+    administer: has("ADMINISTER_PROJECTS"),
+    assign: has("ASSIGN_ISSUES"),
   };
 }
-export type Access = Awaited<ReturnType<typeof authorize>>;
 
-async function issueInfo(a: Actor, id: string) {
-  const raw = await get(
-    route`/rest/api/3/issue/${id}?fields=status,summary,project`,
-    true,
-  );
+export async function projectByKey(key: string) {
+  const raw = await get(route`/rest/api/3/project/${key}`, true);
   if (!raw) return null;
-  const issue = z
-    .object({
-      key: issueKey,
-      fields: z.object({
-        summary: z.string(),
-        project: z.object({ id: z.string() }),
-        status: z.object({ statusCategory: z.object({ key: z.string() }) }),
-      }),
-    })
-    .parse(raw);
-  if (issue.fields.project.id !== a.projectId) return forbidden();
+  return z.object({ id: z.string().regex(/^\d+$/), key: z.string() }).parse(raw);
+}
+
+// ---------------------------------------------------------------- issues
+
+const issueSchema = z.object({
+  id: z.string(),
+  key: issueKeyPattern,
+  fields: z.object({
+    summary: z.string(),
+    project: z.object({ id: z.string() }),
+    status: z.object({
+      name: z.string().optional(),
+      statusCategory: z.object({ key: z.string() }),
+    }),
+    assignee: z.object({ displayName: z.string() }).nullish(),
+  }),
+});
+export interface IssueInfo {
+  id: string;
+  key: string;
+  summary: string;
+  done: boolean;
+  status: string;
+  assignee?: string;
+  url: string;
+}
+function toInfo(issue: z.infer<typeof issueSchema>): IssueInfo {
   return {
-    summary: issue.fields.summary,
+    id: issue.id,
     key: issue.key,
+    summary: issue.fields.summary,
     done: issue.fields.status.statusCategory.key === "done",
+    status: issue.fields.status.name ?? issue.fields.status.statusCategory.key,
+    assignee: issue.fields.assignee?.displayName,
     url: "/browse/" + issue.key,
   };
 }
-export async function inspectTasks(c: Case, a: Actor) {
-  let changed = false;
-  const tasks = await Promise.all(
-    c.tasks.map(async (t): Promise<Task> => {
-      if (t.sync === "unconfirmed") return t;
-      const info = await issueInfo(a, t.key);
-      if (!info) {
-        changed = true;
-        return {
-          findingId: t.findingId,
-          key: "",
-          summary: "Link unavailable",
-          done: false,
-          sync: "missing",
-        };
-      }
-      if (t.done !== info.done || t.key !== info.key || t.sync !== "current")
-        changed = true;
-      return { ...info, findingId: t.findingId, sync: "current" };
-    }),
-  );
-  return { ...c, tasks, stale: changed || c.stale };
-}
-const marker = (c: Case, id: string) => `[RECALL ${c.id} ${id}] `;
-export async function relink(
-  c: Case,
-  a: Actor,
-  id: string,
-  key: string,
-): Promise<Task> {
-  const info = await issueInfo(a, issueKey.parse(key));
-  if (!info || !info.summary.startsWith(marker(c, id)))
-    fail(
-      "INVALID_RECORD",
-      "No accessible Jira task with the required case and finding marker.",
+
+/** Reads an issue the current user can see in the expected project. Returns
+ * null when it is deleted, moved elsewhere or no longer visible. */
+export async function issueInfo(
+  projectId: string,
+  idOrKey: string,
+): Promise<IssueInfo | null> {
+  if (!/^(\d+|[A-Z][A-Z0-9_]*-\d+)$/.test(idOrKey)) return null;
+  let raw: unknown;
+  try {
+    raw = await get(
+      route`/rest/api/3/issue/${idOrKey}?fields=status,summary,project,assignee`,
+      true,
     );
-  return { ...info, findingId: id, sync: "current" };
+  } catch (error) {
+    if ((error as { code?: string }).code === "FORBIDDEN") return null;
+    throw error;
+  }
+  if (!raw) return null;
+  const issue = issueSchema.parse(raw);
+  if (issue.fields.project.id !== projectId) return null;
+  return toInfo(issue);
 }
 
+/** Reads the recall-link correlation property of an issue. */
+export async function issueProperty(idOrKey: string) {
+  const raw = await get(
+    route`/rest/api/3/issue/${idOrKey}/properties/${PROPERTY}`,
+    true,
+  ).catch(() => null);
+  const parsed = z
+    .object({
+      value: z.object({
+        caseId: z.string(),
+        findingId: z.string(),
+        operationId: z.string(),
+        projectId: z.string(),
+      }),
+    })
+    .safeParse(raw);
+  return parsed.success ? parsed.data.value : null;
+}
+
+/** Finds issues created for an operation through the indexed recall-link
+ * property. Requires the jira:entityProperty module in the manifest. */
+export async function findByOperation(projectId: string, operationId: string) {
+  if (!/^[0-9a-f-]{36}$/i.test(operationId)) return [];
+  const jql = `project = ${projectId} AND issue.property[${PROPERTY}].operationId = "${operationId}"`;
+  const raw = await get(
+    route`/rest/api/3/search/jql?jql=${jql}&fields=status,summary,project,assignee&maxResults=5`,
+  );
+  const { issues } = z.object({ issues: z.array(issueSchema) }).parse(raw);
+  return issues.filter((i) => i.fields.project.id === projectId).map(toInfo);
+}
+
+// ---------------------------------------------------------------- metadata
+
 const types = z.array(
-  z.object({
-    id: z.string(),
-    name: z.string(),
-    subtask: z.boolean().optional(),
-  }),
+  z.object({ id: z.string(), name: z.string(), subtask: z.boolean().optional() }),
 );
 const options = z.array(
-  z.object({
-    id: z.string(),
-    name: z.string().optional(),
-    value: z.string().optional(),
-  }),
+  z.object({ id: z.string(), name: z.string().optional(), value: z.string().optional() }),
 );
 const metaFields = z.array(
   z.object({
@@ -174,55 +170,51 @@ const metaFields = z.array(
     name: z.string(),
     required: z.boolean(),
     hasDefaultValue: z.boolean().optional(),
-    schema: z
-      .object({ type: z.string(), custom: z.string().optional() })
-      .optional(),
+    schema: z.object({ type: z.string(), custom: z.string().optional() }).optional(),
     allowedValues: z.array(z.unknown()).optional(),
   }),
 );
-// Reject partial metadata rather than guessing about hidden required fields.
-export async function taskMetadata(access: Access): Promise<TaskMetadata> {
-  if (!access.mayCreate) forbidden();
-  const projectId = access.actor.projectId;
-  if (process.env.RECALL_JIRA_WRITES !== projectId)
-    fail(
-      "UNAVAILABLE",
-      "The Jira write adapter is not enabled for this project.",
-    );
+
+export async function issueTypes(projectId: string) {
   const page = z
-    .object({ issueTypes: types, total: z.number() })
+    .object({ issueTypes: types })
     .parse(
       await get(
         route`/rest/api/3/issue/createmeta/${projectId}/issuetypes?maxResults=100`,
       ),
     );
-  const target = page.issueTypes.find(
-    (t) =>
-      !t.subtask &&
-      (process.env.RECALL_ISSUE_TYPE_ID
-        ? t.id === process.env.RECALL_ISSUE_TYPE_ID
-        : t.name === "Task"),
-  );
+  return page.issueTypes
+    .filter((t) => !t.subtask)
+    .map(({ id, name }) => ({ id, name }));
+}
+
+// Reject partial metadata rather than guessing about hidden required fields.
+export async function taskMetadata(
+  projectId: string,
+  projectKey: string,
+  issueTypeId: string,
+): Promise<TaskMetadata> {
+  const target = (await issueTypes(projectId)).find((t) => t.id === issueTypeId);
   if (!target)
     fail(
-      "UNAVAILABLE",
-      "No configured Task type in the first 100 accessible issue types.",
+      "NOT_CONFIGURED",
+      "The configured issue type is no longer available. A project administrator must choose another in RECALL settings.",
     );
   const { fields, total } = z
     .object({ fields: metaFields, total: z.number() })
     .parse(
       await get(
-        route`/rest/api/3/issue/createmeta/${projectId}/issuetypes/${target.id}?maxResults=100`,
+        route`/rest/api/3/issue/createmeta/${projectId}/issuetypes/${issueTypeId}?maxResults=200`,
       ),
     );
   if (fields.length < total || !fields.some((f) => f.fieldId === "description"))
     fail(
       "UNAVAILABLE",
-      "A complete create screen with description is required.",
+      "The selected issue type needs a create screen with a description field.",
     );
   const result: TaskMetadata = {
     projectId,
-    projectKey: access.projectKey,
+    projectKey,
     issueTypeId: target.id,
     issueTypeName: target.name,
     fields: [],
@@ -231,11 +223,12 @@ export async function taskMetadata(access: Access): Promise<TaskMetadata> {
     if (
       !f.required ||
       f.hasDefaultValue ||
-      ["project", "issuetype", "summary", "description"].includes(f.fieldId)
+      ["project", "issuetype", "summary", "description", "reporter"].includes(
+        f.fieldId,
+      )
     )
       continue;
-    const id = f.fieldId,
-      name = f.name;
+    const { fieldId: id, name } = f;
     if (
       f.allowedValues?.length &&
       ["option", "priority"].includes(f.schema?.type ?? "")
@@ -255,63 +248,163 @@ export async function taskMetadata(access: Access): Promise<TaskMetadata> {
     } else {
       fail(
         "UNAVAILABLE",
-        "Configure a default or adapter for the required Jira field " +
+        "Jira requires the field " +
           name +
-          ".",
+          ", which RECALL cannot fill. Give it a default or choose another issue type.",
       );
     }
   }
   return result;
 }
 
-export function issueFields(
-  c: Case,
-  f: Finding,
-  cmd: Extract<Command, { type: "task" }>,
-  meta: TaskMetadata,
-) {
-  const summary = marker(c, f.id) + cmd.summary.trim();
+// ---------------------------------------------------------------- users
+
+const user = z.object({
+  accountId: z.string(),
+  displayName: z.string(),
+  accountType: z.string().optional(),
+  active: z.boolean().optional(),
+});
+
+/** Users who can browse the project, for the role editor. */
+export async function searchUsers(projectKey: string, query: string) {
+  const raw = await get(
+    route`/rest/api/3/user/permission/search?permissions=BROWSE_PROJECTS&projectKey=${projectKey}&query=${query}&maxResults=20`,
+  );
+  return z
+    .array(user)
+    .parse(raw)
+    .filter((u) => u.accountType !== "app" && u.active !== false)
+    .map(({ accountId, displayName }) => ({ accountId, displayName }));
+}
+
+/** Whether a specific user can browse the project. Only such users may
+ * receive a RECALL role. */
+export async function canBrowse(projectKey: string, accountId: string) {
+  const raw = await get(
+    route`/rest/api/3/user/permission/search?permissions=BROWSE_PROJECTS&projectKey=${projectKey}&accountId=${accountId}&maxResults=5`,
+  );
+  return z.array(user).parse(raw).some((u) => u.accountId === accountId);
+}
+
+export async function displayNames(ids: string[]) {
+  const names: Record<string, string> = {};
+  for (let i = 0; i < ids.length && i < 200; i += 50) {
+    const batch = ids.slice(i, i + 50);
+    // route`` passes URLSearchParams through as an encoded query string.
+    const query = new URLSearchParams(batch.map((id) => ["accountId", id]));
+    const raw = await get(
+      route`/rest/api/3/user/bulk?maxResults=50&${query}`,
+      true,
+    ).catch(() => null);
+    const parsed = z.object({ values: z.array(user) }).safeParse(raw);
+    for (const u of parsed.success ? parsed.data.values : [])
+      names[u.accountId] = u.displayName;
+  }
+  return names;
+}
+
+export async function assignable(projectKey: string, accountId: string) {
+  const raw = await get(
+    route`/rest/api/3/user/assignable/search?project=${projectKey}&accountId=${accountId}`,
+  );
+  return z.array(user).parse(raw).some((u) => u.accountId === accountId);
+}
+
+// ---------------------------------------------------------------- create
+
+function adf(draft: FollowUpDraft) {
+  const text = (t: string) => ({ type: "text", text: t.slice(0, 1000) });
+  return {
+    version: 1,
+    type: "doc",
+    content: draft.sections.flatMap((s) => [
+      { type: "heading", attrs: { level: 3 }, content: [text(s.heading)] },
+      {
+        type: "bulletList",
+        content: s.lines.map((line) => ({
+          type: "listItem",
+          content: [{ type: "paragraph", content: [text(line)] }],
+        })),
+      },
+    ]),
+  };
+}
+
+export interface CreateRequest {
+  draft: FollowUpDraft;
+  summary: string;
+  meta: TaskMetadata;
+  values?: Record<string, unknown>;
+  assignee?: string;
+  link: { caseId: string; findingId: string; operationId: string; projectId: string };
+}
+
+export function issueBody(req: CreateRequest) {
+  const summary = req.draft.marker + " " + req.summary.trim();
   if (summary.length > 255)
     fail("INVALID_RECORD", "Shorten the Jira summary to fit the case marker.");
   const fields: Record<string, unknown> & { summary: string } = {
-    project: { id: meta.projectId },
-    issuetype: { id: meta.issueTypeId },
+    project: { id: req.meta.projectId },
+    issuetype: { id: req.meta.issueTypeId },
     summary,
-    description: {
-      version: 1,
-      type: "doc",
-      content: [
-        "RECALL synthetic exercise · revision " + c.revision,
-        f.action,
-        "References: " + f.sources.join(", "),
-      ].map((text) => ({
-        type: "paragraph",
-        content: [{ type: "text", text }],
-      })),
-    },
+    description: adf(req.draft),
   };
-  for (const { id, options, name } of meta.fields) {
-    const value = cmd.fields?.[id];
+  if (req.assignee) fields.assignee = { accountId: req.assignee };
+  for (const { id, options: opts, name } of req.meta.fields) {
+    const value = req.values?.[id];
     if (
       typeof value !== "string" ||
       !value.trim() ||
-      (options && !options.some((o) => o.id === value))
+      (opts && !opts.some((o) => o.id === value))
     )
       fail("INVALID_RECORD", "Provide a valid " + name + ".");
-    fields[id] = options ? { id: value } : value;
+    fields[id] = opts ? { id: value } : value;
   }
-  return fields;
+  return { fields, properties: [{ key: PROPERTY, value: req.link }] };
 }
 
-// No automatic retry on POST. The caller persists an unconfirmed record first.
-export async function postIssue(fields: Record<string, unknown>) {
-  const response = await api.asUser().requestJira(route`/rest/api/3/issue`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Accept: "application/json" },
-    body: JSON.stringify({ fields }),
-  });
-  if ([400, 401, 403, 404, 422].includes(response.status)) return null;
+export type CreateOutcome =
+  | { created: { id: string; key: string } }
+  | { rejected: string };
+
+/** One POST, never retried. Unknown outcomes throw UNCONFIRMED so the caller
+ * keeps its reservation and reconciles through the correlation property. */
+export async function postIssue(body: ReturnType<typeof issueBody>): Promise<CreateOutcome> {
+  let response: Response;
+  try {
+    response = await api.asUser().requestJira(route`/rest/api/3/issue`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    return fail("UNCONFIRMED", "Jira did not confirm the request.");
+  }
+  if ([400, 401, 403, 404, 422].includes(response.status)) {
+    const detail = z
+      .object({
+        errorMessages: z.array(z.string()).optional(),
+        errors: z.record(z.string(), z.string()).optional(),
+      })
+      .safeParse(await response.json().catch(() => ({})));
+    const messages = detail.success
+      ? [
+          ...(detail.data.errorMessages ?? []),
+          ...Object.entries(detail.data.errors ?? {}).map(([k, v]) => k + ": " + v),
+        ]
+      : [];
+    return {
+      rejected:
+        messages.join(" · ").slice(0, 300) ||
+        "Jira rejected the request (HTTP " + response.status + ").",
+    };
+  }
   if (response.status !== 201)
-    fail("UNCONFIRMED", "Confirm the Jira result before continuing.");
-  return z.object({ key: issueKey }).parse(await response.json()).key;
+    return fail("UNCONFIRMED", "Jira did not confirm the request.");
+  const parsed = z
+    .object({ id: z.string(), key: issueKeyPattern })
+    .safeParse(await response.json().catch(() => null));
+  if (!parsed.success) return fail("UNCONFIRMED", "Jira did not confirm the request.");
+  return { created: parsed.data };
 }
