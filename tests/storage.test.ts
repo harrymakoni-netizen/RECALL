@@ -79,6 +79,20 @@ describe("optimistic concurrency", () => {
     expect(new Set(ids).size).toBe(3);
     expect((await load()).cases).toHaveLength(3);
   });
+
+  it("lets a reviewer revoke a decision through the resolver, and nobody else", async () => {
+    let c = await sampleCase();
+    c = await importFile(c, late);
+    c = await importFile(c, receipts);
+    const revoke = { type: "revokeEvidence", evidenceId: "E1", reason: "Wrong dock log" };
+    for (const user of ["coord", "inv", "viewer"])
+      expect(await command(user, "reviewEvidence", c, revoke)).toMatchObject({ ok: false, code: "FORBIDDEN" });
+    const next = unwrap(await command("qa", "reviewEvidence", c, revoke));
+    expect(next.evidence.find((e) => e.id === "E1")!.state).toBe("pending");
+    expect(next.decisions.at(-1)!.action).toBe("Evidence decision revoked");
+    // Replaying against the old revision is stale, never a second revocation.
+    expect(await command("qa2", "reviewEvidence", c, revoke)).toMatchObject({ ok: false, code: "STALE_REVISION" });
+  });
 });
 
 describe("interrupted writes", () => {

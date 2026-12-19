@@ -161,6 +161,23 @@ export function applyCommand(
       reason = e.id + " · " + e.reason;
       break;
     }
+    case "revokeEvidence": {
+      // A decision can be withdrawn but never erased: the earlier verdict
+      // stays in the decision trail and any pending review is invalidated.
+      allow(reviewer);
+      const e = next.evidence.find((e) => e.id === command.evidenceId);
+      if (!e || e.state === "pending")
+        fail("INVALID_RECORD", "Select reviewed evidence.");
+      const previous = e.state;
+      e.state = "pending";
+      e.reason = requireValue(command.reason);
+      delete e.verifiedBy;
+      e.revision = revision;
+      e.capturedAt = now;
+      action = "Evidence decision revoked";
+      reason = e.id + " · was " + previous + " · " + e.reason;
+      break;
+    }
     case "requestReview":
       allow(coordinator || reviewer);
       if (

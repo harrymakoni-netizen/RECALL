@@ -221,6 +221,8 @@ export type Command =
       verdict: "accepted" | "rejected";
       reason: string;
     }
+  /** Returns an accepted or rejected item to pending, with a reason. */
+  | { type: "revokeEvidence"; evidenceId: string; reason: string }
   | { type: "requestReview" }
   | { type: "sign"; reason: string }
   /** Withdraws a pending review or reopens a closed exercise with a reason. */

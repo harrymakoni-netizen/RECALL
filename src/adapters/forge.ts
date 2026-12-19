@@ -61,6 +61,7 @@ const resolvers: Record<Exclude<Command["type"], "import">, string> = {
   reconcile: "reconcileFollowUp",
   release: "releaseFollowUp",
   reviewEvidence: "reviewEvidence",
+  revokeEvidence: "reviewEvidence",
   requestReview: "requestReview",
   sign: "signExercise",
   reopen: "reopenCase",

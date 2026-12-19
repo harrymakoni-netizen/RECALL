@@ -692,7 +692,18 @@ export default function Modals(p: Props & { popup: Popup; error: string }) {
             <textarea value={reason} onChange={(e) => set(e.target.value)} />
           </label>
           <div className="actions">
-            {(["accepted", "rejected"] as const).map((verdict) => (
+            {ev.state !== "pending" && (
+              <button
+                className="btn"
+                disabled={!editable || busy || actor.role !== "reviewer" || !reason.trim()}
+                onClick={() =>
+                  run({ type: "revokeEvidence", evidenceId: id, reason })
+                }
+              >
+                Revoke {ev.state} decision
+              </button>
+            )}
+            {ev.state === "pending" && (["accepted", "rejected"] as const).map((verdict) => (
               <button
                 key={verdict}
                 className="btn"
