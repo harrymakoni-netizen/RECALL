@@ -112,6 +112,13 @@ Engine probe on RC-014 matched every expected value: base gap 80,000 g; direct r
 - **Correction:** documentation rewritten; every feature now carries one of the status labels in `DEVELOPMENT_STATUS.md`.
 - **Status:** Fixed.
 
+### A-13 · Low · Upstream advisory in a transitive dependency
+
+- **Where:** `@forge/bridge` 7.5.1 → `@atlaskit/adf-schema` → `prosemirror-view` (paste-handling XSS advisory; `npm audit` reports 5 high entries for this one chain).
+- **Consequence:** none observed for RECALL. It renders no rich-text editor, and the Forge bundle contains no ProseMirror code (checked by searching `static/recall/dist`).
+- **Correction:** none available: 7.5.1 is the latest `@forge/bridge`. `npm audit fix --force` would downgrade it and is not applied.
+- **Status:** Documented. Re-check when Atlassian publishes a new bridge release.
+
 ## Not verified by this audit
 
 - Anything requiring a live Atlassian site: installation consent, scopes, real KVS, Jira REST behaviour, events delivery, Rovo invocation and payload shape. These are classified as unverified in `PRODUCTION_READINESS.md`.
