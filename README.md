@@ -42,6 +42,7 @@ RECALL installs as a Forge app with a project page, an issue panel, a Jira event
 - Judges: [installation](docs/JUDGE_INSTALLATION.md)
 - [Onboarding](docs/INSTALLATION_ONBOARDING.md), [ATLAS in Rovo](docs/ROVO_SETUP.md), [security](docs/SECURITY_AND_PERMISSIONS.md)
 - [Architecture](docs/ARCHITECTURE.md), [contracts](docs/SHARED_CONTRACTS.md), [imports](docs/IMPORTS.md), [design](docs/DESIGN_SYSTEM.md), [backend handoff](docs/BACKEND_HANDOFF.md)
+- Competition: [Devpost copy](docs/DEVPOST_SUBMISSION.md), [demo script](docs/DEMO_SCRIPT.md), [feature verification](docs/FEATURE_VERIFICATION.md), [release checklist](docs/FINAL_RELEASE_CHECKLIST.md), [impact validation](docs/IMPACT_VALIDATION.md), [progress](docs/COMPETITION_PROGRESS.md)
 - [Audit](docs/INDEPENDENT_AUDIT.md), [integration testing](docs/INTEGRATION_TESTING.md), [production readiness](docs/PRODUCTION_READINESS.md), [status](docs/DEVELOPMENT_STATUS.md)
 
 The shared manifest carries a placeholder. Keep the registered ID in the deployment checkout. The Forge features are tested against mocked platform APIs and are not yet verified on a live site. Scenario costs are assumptions. Exercise decisions cannot certify safety.

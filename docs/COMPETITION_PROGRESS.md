@@ -23,6 +23,11 @@ Astra's branch was merged unchanged except for package files, where Astra's scop
 | 20 Dec | Visible Jira freshness label ("Jira checked n min ago"), stale notice offers Refresh from Jira | Typecheck, manual |
 | 20 Dec | ATLAS questions phrased from calculated values (Run B under review, outstanding bottles, review blocked, duplicate receipt); Rovo panel offers the same questions as prompts | Unit test |
 
+| 20 Dec | Executive PDF: decision callout, 91.8%, equipment relationships, per-receipt duplicate table, review restrictions, source provenance with "cited by"; example `media/RC-014-example-report.pdf` | Rendered pages inspected |
+| 20 Dec | Guided evaluation: ten live steps on the Command Centre and in Exercise guide | `guide.test.ts`, screenshots |
+| 20 Dec | Scenarios: prevented-run material counted as retained stock; no default cost, exposure only from user-entered cost | `extras.test.ts`, screenshot |
+| 20 Dec | Competition documents: demo script, shot list, recording guide, Devpost copy, feature verification, bonus eligibility, release checklist, impact validation | Review |
+
 ## Open
 
 See [final release checklist](FINAL_RELEASE_CHECKLIST.md).
