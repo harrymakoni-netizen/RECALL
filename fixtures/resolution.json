@@ -1,0 +1,70 @@
+{
+  "schema": 1,
+  "plantId": "01",
+  "importId": "RESOLUTION-01",
+  "correction": true,
+  "receipts": [
+    {
+      "id": "R4",
+      "issuerId": "LOG-01",
+      "reference": "R4",
+      "shipmentId": "S4",
+      "units": 800,
+      "evidenceId": "E4",
+      "occurredAt": "2026-12-14T15:00:00+02:00",
+      "capturedAt": "2026-12-14T15:00:00+02:00"
+    }
+  ],
+  "evidence": [
+    {
+      "id": "E4",
+      "sourceId": "R4",
+      "state": "accepted",
+      "reason": "Gweru issued a separate receipt for S4.",
+      "submittedBy": "Logistics desk",
+      "verifiedBy": "QA reviewer 02",
+      "occurredAt": "2026-12-14T15:02:00+02:00",
+      "capturedAt": "2026-12-14T15:02:00+02:00"
+    },
+    {
+      "id": "E1X",
+      "sourceId": "R1X",
+      "state": "rejected",
+      "reason": "R1 belongs to S1. Rejected the duplicate claim on S4.",
+      "submittedBy": "Logistics desk",
+      "verifiedBy": "QA reviewer 02",
+      "occurredAt": "2026-12-14T15:03:00+02:00",
+      "capturedAt": "2026-12-14T15:03:00+02:00"
+    },
+    {
+      "id": "E-B",
+      "sourceId": "B",
+      "state": "accepted",
+      "reason": "Retain B in scope because no verified cleaning separates the two runs.",
+      "submittedBy": "Production desk",
+      "verifiedBy": "QA reviewer 02",
+      "occurredAt": "2026-12-14T15:05:00+02:00",
+      "capturedAt": "2026-12-14T15:05:00+02:00"
+    },
+    {
+      "id": "E-INV",
+      "sourceId": "INV-01",
+      "state": "accepted",
+      "reason": "Countercheck agrees with the silo measurement.",
+      "submittedBy": "Inventory desk",
+      "verifiedBy": "QA reviewer 02",
+      "occurredAt": "2026-12-14T15:10:00+02:00",
+      "capturedAt": "2026-12-14T15:10:00+02:00"
+    },
+    {
+      "id": "E-W",
+      "sourceId": "W-01",
+      "state": "accepted",
+      "reason": "Checked the disposal log against the weigh slip.",
+      "submittedBy": "Inventory desk",
+      "verifiedBy": "QA reviewer 02",
+      "occurredAt": "2026-12-14T15:15:00+02:00",
+      "capturedAt": "2026-12-14T15:15:00+02:00"
+    }
+  ]
+}

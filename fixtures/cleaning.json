@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "plantId": "01",
+  "importId": "CLEANING-01",
+  "cleanings": [
+    {
+      "id": "CIP-01",
+      "assetId": "T1",
+      "start": "2026-12-14T09:02:00+02:00",
+      "end": "2026-12-14T09:12:00+02:00",
+      "evidenceId": "E-CIP",
+      "approved": true,
+      "occurredAt": "2026-12-14T09:12:00+02:00",
+      "capturedAt": "2026-12-14T14:10:00+02:00"
+    }
+  ],
+  "evidence": [
+    {
+      "id": "E-CIP",
+      "sourceId": "CIP-01",
+      "state": "accepted",
+      "reason": "Checked Tank 1 cleaning cycle between runs A and B.",
+      "submittedBy": "Production desk",
+      "verifiedBy": "QA reviewer 02",
+      "occurredAt": "2026-12-14T14:11:00+02:00",
+      "capturedAt": "2026-12-14T14:11:00+02:00"
+    }
+  ]
+}

@@ -1,0 +1,88 @@
+{
+  "schema": 1,
+  "plantId": "01",
+  "importId": "RECEIPTS-01",
+  "receipts": [
+    {
+      "id": "R1",
+      "issuerId": "LOG-01",
+      "reference": "R1",
+      "shipmentId": "S1",
+      "units": 4000,
+      "evidenceId": "E1",
+      "occurredAt": "2026-12-14T14:10:00+02:00",
+      "capturedAt": "2026-12-14T14:10:00+02:00"
+    },
+    {
+      "id": "R2",
+      "issuerId": "LOG-01",
+      "reference": "R2",
+      "shipmentId": "S2",
+      "units": 2000,
+      "evidenceId": "E2",
+      "occurredAt": "2026-12-14T14:20:00+02:00",
+      "capturedAt": "2026-12-14T14:20:00+02:00"
+    },
+    {
+      "id": "R3",
+      "issuerId": "LOG-01",
+      "reference": "R3",
+      "shipmentId": "S3",
+      "units": 3000,
+      "evidenceId": "E3",
+      "occurredAt": "2026-12-14T14:30:00+02:00",
+      "capturedAt": "2026-12-14T14:30:00+02:00"
+    },
+    {
+      "id": "R1X",
+      "issuerId": "LOG-01",
+      "reference": "R1",
+      "shipmentId": "S4",
+      "units": 800,
+      "evidenceId": "E1X",
+      "occurredAt": "2026-12-14T14:40:00+02:00",
+      "capturedAt": "2026-12-14T14:40:00+02:00"
+    }
+  ],
+  "evidence": [
+    {
+      "id": "E1",
+      "sourceId": "R1",
+      "state": "accepted",
+      "reason": "Harare dock count agrees with R1.",
+      "submittedBy": "Logistics desk",
+      "verifiedBy": "QA reviewer 02",
+      "occurredAt": "2026-12-14T14:11:00+02:00",
+      "capturedAt": "2026-12-14T14:11:00+02:00"
+    },
+    {
+      "id": "E2",
+      "sourceId": "R2",
+      "state": "accepted",
+      "reason": "Mutare dock count agrees with R2.",
+      "submittedBy": "Logistics desk",
+      "verifiedBy": "QA reviewer 02",
+      "occurredAt": "2026-12-14T14:21:00+02:00",
+      "capturedAt": "2026-12-14T14:21:00+02:00"
+    },
+    {
+      "id": "E3",
+      "sourceId": "R3",
+      "state": "accepted",
+      "reason": "Bulawayo dock count agrees with R3.",
+      "submittedBy": "Logistics desk",
+      "verifiedBy": "QA reviewer 02",
+      "occurredAt": "2026-12-14T14:31:00+02:00",
+      "capturedAt": "2026-12-14T14:31:00+02:00"
+    },
+    {
+      "id": "E1X",
+      "sourceId": "R1X",
+      "state": "pending",
+      "reason": "Check against the Harare dock receipt.",
+      "submittedBy": "Logistics desk",
+      "occurredAt": "2026-12-14T14:40:00+02:00",
+      "capturedAt": "2026-12-14T14:40:00+02:00"
+    }
+  ]
+}

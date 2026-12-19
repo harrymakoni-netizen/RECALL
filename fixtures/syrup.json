@@ -1,0 +1,172 @@
+{
+  "schema": 1,
+  "plantId": "01",
+  "importId": "SYRUP-01",
+  "lots": [
+    {
+      "lotId": "SYR-1102",
+      "supplierId": "SUP-01",
+      "receivedG": 180000,
+      "receivedAt": "2026-12-15T06:00:00+02:00",
+      "source": "IN-03",
+      "occurredAt": "2026-12-15T06:00:00+02:00",
+      "capturedAt": "2026-12-15T06:00:00+02:00"
+    },
+    {
+      "lotId": "SYR-1103",
+      "supplierId": "SUP-02",
+      "receivedG": 300000,
+      "receivedAt": "2026-12-15T06:30:00+02:00",
+      "source": "IN-04",
+      "occurredAt": "2026-12-15T06:30:00+02:00",
+      "capturedAt": "2026-12-15T06:30:00+02:00"
+    }
+  ],
+  "runs": [
+    {
+      "runId": "E",
+      "assetId": "T2",
+      "start": "2026-12-15T07:15:00+02:00",
+      "end": "2026-12-15T08:00:00+02:00",
+      "outputLot": "OE",
+      "outputUnits": 1300,
+      "product": "Vanilla Soda",
+      "occurredAt": "2026-12-15T07:15:00+02:00",
+      "capturedAt": "2026-12-15T08:00:00+02:00"
+    },
+    {
+      "runId": "F",
+      "assetId": "T2",
+      "start": "2026-12-15T09:00:00+02:00",
+      "end": "2026-12-15T10:00:00+02:00",
+      "outputLot": "OF",
+      "outputUnits": 3000,
+      "product": "Cola",
+      "occurredAt": "2026-12-15T09:00:00+02:00",
+      "capturedAt": "2026-12-15T10:00:00+02:00"
+    }
+  ],
+  "inputs": [
+    {
+      "inputId": "I5",
+      "lotId": "SYR-1102",
+      "runId": "E",
+      "massG": 130000,
+      "occurredAt": "2026-12-15T07:15:00+02:00",
+      "capturedAt": "2026-12-15T08:00:00+02:00"
+    },
+    {
+      "inputId": "I6",
+      "lotId": "SYR-1103",
+      "runId": "F",
+      "massG": 300000,
+      "occurredAt": "2026-12-15T09:00:00+02:00",
+      "capturedAt": "2026-12-15T10:00:00+02:00"
+    }
+  ],
+  "shipments": [
+    {
+      "shipmentId": "S5",
+      "outputLot": "OE",
+      "destinationId": "Harare",
+      "units": 1300,
+      "occurredAt": "2026-12-15T08:15:00+02:00",
+      "capturedAt": "2026-12-15T08:15:00+02:00"
+    },
+    {
+      "shipmentId": "S6",
+      "outputLot": "OF",
+      "destinationId": "Masvingo",
+      "units": 3000,
+      "occurredAt": "2026-12-15T10:05:00+02:00",
+      "capturedAt": "2026-12-15T10:05:00+02:00"
+    }
+  ],
+  "dispositions": [
+    {
+      "id": "INV-01",
+      "lotId": "SYR-1102",
+      "kind": "stock",
+      "massG": 50000,
+      "asOf": "2026-12-15T13:00:00+02:00",
+      "location": "Silo 1",
+      "occurredAt": "2026-12-15T13:00:00+02:00",
+      "capturedAt": "2026-12-15T13:00:00+02:00"
+    },
+    {
+      "id": "W-01",
+      "lotId": "SYR-1102",
+      "kind": "waste",
+      "massG": 0,
+      "asOf": "2026-12-15T13:00:00+02:00",
+      "occurredAt": "2026-12-15T13:00:00+02:00",
+      "capturedAt": "2026-12-15T13:00:00+02:00"
+    }
+  ],
+  "cleanings": [
+    {
+      "id": "CIP-02",
+      "assetId": "T2",
+      "start": "2026-12-15T08:05:00+02:00",
+      "end": "2026-12-15T08:45:00+02:00",
+      "evidenceId": "E-CIP",
+      "approved": true,
+      "occurredAt": "2026-12-15T08:45:00+02:00",
+      "capturedAt": "2026-12-15T08:45:00+02:00"
+    }
+  ],
+  "receipts": [
+    {
+      "id": "R5",
+      "issuerId": "LOG-01",
+      "reference": "R5",
+      "shipmentId": "S5",
+      "units": 1300,
+      "evidenceId": "E5",
+      "occurredAt": "2026-12-15T14:00:00+02:00",
+      "capturedAt": "2026-12-15T14:00:00+02:00"
+    }
+  ],
+  "evidence": [
+    {
+      "id": "E-CIP",
+      "sourceId": "CIP-02",
+      "state": "accepted",
+      "reason": "Cleaning verified on Tank 2 between runs E and F.",
+      "submittedBy": "Production desk",
+      "verifiedBy": "QA reviewer 02",
+      "occurredAt": "2026-12-15T08:50:00+02:00",
+      "capturedAt": "2026-12-15T08:50:00+02:00"
+    },
+    {
+      "id": "E5",
+      "sourceId": "R5",
+      "state": "accepted",
+      "reason": "Matched Harare receipt R5 to dispatch S5.",
+      "submittedBy": "Logistics desk",
+      "verifiedBy": "QA reviewer 02",
+      "occurredAt": "2026-12-15T14:05:00+02:00",
+      "capturedAt": "2026-12-15T14:05:00+02:00"
+    },
+    {
+      "id": "E-INV",
+      "sourceId": "INV-01",
+      "state": "accepted",
+      "reason": "Countercheck agrees with the silo measurement.",
+      "submittedBy": "Inventory desk",
+      "verifiedBy": "QA reviewer 02",
+      "occurredAt": "2026-12-15T15:10:00+02:00",
+      "capturedAt": "2026-12-15T15:10:00+02:00"
+    },
+    {
+      "id": "E-W",
+      "sourceId": "W-01",
+      "state": "accepted",
+      "reason": "Checked the disposal log against the weigh slip.",
+      "submittedBy": "Inventory desk",
+      "verifiedBy": "QA reviewer 02",
+      "occurredAt": "2026-12-15T15:15:00+02:00",
+      "capturedAt": "2026-12-15T15:15:00+02:00"
+    }
+  ]
+}

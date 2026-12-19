@@ -1,0 +1,35 @@
+modules:
+  jira:projectPage:
+    - key: recall-project
+      resource: recall-ui
+      resolver:
+        function: recall-api
+      title: RECALL
+      icon: resource:recall-ui;icon.svg
+      layout: blank
+  jira:issuePanel:
+    - key: recall-issue
+      resource: recall-ui
+      resolver:
+        function: recall-api
+      title: RECALL
+      icon: resource:recall-ui;icon.svg
+  function:
+    - key: recall-api
+      handler: index.handler
+resources:
+  - key: recall-ui
+    path: static/recall/dist
+permissions:
+  scopes:
+    - storage:app
+    - read:jira-work
+    - write:jira-work
+  content:
+    styles:
+      - unsafe-inline
+app:
+  runtime:
+    name: nodejs24.x
+  # Replace via forge register in the owner account before lint or deployment.
+  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000

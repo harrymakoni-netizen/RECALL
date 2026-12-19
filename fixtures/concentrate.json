@@ -1,0 +1,186 @@
+{
+  "schema": 1,
+  "plantId": "01",
+  "importId": "CONCENTRATE-01",
+  "lots": [
+    {
+      "lotId": "CON-0791",
+      "supplierId": "SUP-01",
+      "receivedG": 100000,
+      "receivedAt": "2026-12-16T06:00:00+02:00",
+      "source": "IN-05",
+      "occurredAt": "2026-12-16T06:00:00+02:00",
+      "capturedAt": "2026-12-16T06:00:00+02:00"
+    },
+    {
+      "lotId": "CON-0792",
+      "supplierId": "SUP-02",
+      "receivedG": 50000,
+      "receivedAt": "2026-12-16T06:30:00+02:00",
+      "source": "IN-06",
+      "occurredAt": "2026-12-16T06:30:00+02:00",
+      "capturedAt": "2026-12-16T06:30:00+02:00"
+    }
+  ],
+  "runs": [
+    {
+      "runId": "G",
+      "assetId": "T1",
+      "start": "2026-12-16T08:15:00+02:00",
+      "end": "2026-12-16T09:00:00+02:00",
+      "outputLot": "OG",
+      "outputUnits": 1600,
+      "product": "Fruit Blend",
+      "occurredAt": "2026-12-16T08:15:00+02:00",
+      "capturedAt": "2026-12-16T09:00:00+02:00"
+    },
+    {
+      "runId": "H",
+      "assetId": "T3",
+      "start": "2026-12-16T08:00:00+02:00",
+      "end": "2026-12-16T09:20:00+02:00",
+      "outputLot": "OH",
+      "outputUnits": 600,
+      "product": "Lime Soda",
+      "occurredAt": "2026-12-16T08:00:00+02:00",
+      "capturedAt": "2026-12-16T09:20:00+02:00"
+    }
+  ],
+  "inputs": [
+    {
+      "inputId": "I7",
+      "lotId": "CON-0791",
+      "runId": "G",
+      "massG": 30000,
+      "occurredAt": "2026-12-16T08:15:00+02:00",
+      "capturedAt": "2026-12-16T09:00:00+02:00"
+    },
+    {
+      "inputId": "I8",
+      "lotId": "CON-0792",
+      "runId": "G",
+      "massG": 50000,
+      "occurredAt": "2026-12-16T08:15:00+02:00",
+      "capturedAt": "2026-12-16T09:00:00+02:00"
+    },
+    {
+      "inputId": "I9",
+      "lotId": "CON-0791",
+      "runId": "H",
+      "massG": 30000,
+      "occurredAt": "2026-12-16T08:00:00+02:00",
+      "capturedAt": "2026-12-16T09:20:00+02:00"
+    }
+  ],
+  "shipments": [
+    {
+      "shipmentId": "S7",
+      "outputLot": "OG",
+      "destinationId": "Harare",
+      "units": 1200,
+      "occurredAt": "2026-12-16T09:15:00+02:00",
+      "capturedAt": "2026-12-16T09:15:00+02:00"
+    },
+    {
+      "shipmentId": "S8",
+      "outputLot": "OG",
+      "destinationId": "Gweru",
+      "units": 400,
+      "occurredAt": "2026-12-16T09:25:00+02:00",
+      "capturedAt": "2026-12-16T09:25:00+02:00"
+    },
+    {
+      "shipmentId": "S9",
+      "outputLot": "OH",
+      "destinationId": "Masvingo",
+      "units": 600,
+      "occurredAt": "2026-12-16T09:45:00+02:00",
+      "capturedAt": "2026-12-16T09:45:00+02:00"
+    }
+  ],
+  "dispositions": [
+    {
+      "id": "INV-01",
+      "lotId": "CON-0791",
+      "kind": "stock",
+      "massG": 50000,
+      "asOf": "2026-12-16T13:00:00+02:00",
+      "location": "Silo 1",
+      "occurredAt": "2026-12-16T13:00:00+02:00",
+      "capturedAt": "2026-12-16T13:00:00+02:00"
+    },
+    {
+      "id": "W-01",
+      "lotId": "CON-0791",
+      "kind": "waste",
+      "massG": 0,
+      "asOf": "2026-12-16T13:00:00+02:00",
+      "occurredAt": "2026-12-16T13:00:00+02:00",
+      "capturedAt": "2026-12-16T13:00:00+02:00"
+    }
+  ],
+  "receipts": [
+    {
+      "id": "R7",
+      "issuerId": "LOG-01",
+      "reference": "R7",
+      "shipmentId": "S7",
+      "units": 1100,
+      "evidenceId": "E7",
+      "occurredAt": "2026-12-16T14:00:00+02:00",
+      "capturedAt": "2026-12-16T14:00:00+02:00"
+    },
+    {
+      "id": "R8",
+      "issuerId": "LOG-01",
+      "reference": "R8",
+      "shipmentId": "S8",
+      "units": 500,
+      "evidenceId": "E8",
+      "occurredAt": "2026-12-16T14:10:00+02:00",
+      "capturedAt": "2026-12-16T14:10:00+02:00"
+    }
+  ],
+  "evidence": [
+    {
+      "id": "E7",
+      "sourceId": "R7",
+      "state": "accepted",
+      "reason": "Counted one partial return.",
+      "submittedBy": "Logistics desk",
+      "verifiedBy": "QA reviewer 02",
+      "occurredAt": "2026-12-16T14:02:00+02:00",
+      "capturedAt": "2026-12-16T14:02:00+02:00"
+    },
+    {
+      "id": "E8",
+      "sourceId": "R8",
+      "state": "accepted",
+      "reason": "The depot signed for the reported quantity.",
+      "submittedBy": "Logistics desk",
+      "verifiedBy": "QA reviewer 02",
+      "occurredAt": "2026-12-16T14:11:00+02:00",
+      "capturedAt": "2026-12-16T14:11:00+02:00"
+    },
+    {
+      "id": "E-INV",
+      "sourceId": "INV-01",
+      "state": "accepted",
+      "reason": "Countercheck agrees with the silo measurement.",
+      "submittedBy": "Inventory desk",
+      "verifiedBy": "QA reviewer 02",
+      "occurredAt": "2026-12-16T15:10:00+02:00",
+      "capturedAt": "2026-12-16T15:10:00+02:00"
+    },
+    {
+      "id": "E-W",
+      "sourceId": "W-01",
+      "state": "accepted",
+      "reason": "Checked the disposal log against the weigh slip.",
+      "submittedBy": "Inventory desk",
+      "verifiedBy": "QA reviewer 02",
+      "occurredAt": "2026-12-16T15:15:00+02:00",
+      "capturedAt": "2026-12-16T15:15:00+02:00"
+    }
+  ]
+}

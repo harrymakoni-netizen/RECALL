@@ -1,0 +1,133 @@
+{
+  "schema": 1,
+  "plantId": "01",
+  "importId": "BASE-01",
+  "lots": [
+    {
+      "lotId": "SGR-0248",
+      "supplierId": "SUP-01",
+      "receivedG": 1000000,
+      "receivedAt": "2026-12-14T06:00:00+02:00",
+      "source": "IN-01",
+      "occurredAt": "2026-12-14T06:00:00+02:00",
+      "capturedAt": "2026-12-14T06:00:00+02:00"
+    },
+    {
+      "lotId": "SGR-0300",
+      "supplierId": "SUP-02",
+      "receivedG": 200000,
+      "receivedAt": "2026-12-14T06:30:00+02:00",
+      "source": "IN-02",
+      "occurredAt": "2026-12-14T06:30:00+02:00",
+      "capturedAt": "2026-12-14T06:30:00+02:00"
+    }
+  ],
+  "runs": [
+    {
+      "runId": "A",
+      "assetId": "T1",
+      "start": "2026-12-14T08:00:00+02:00",
+      "end": "2026-12-14T09:00:00+02:00",
+      "outputLot": "OA",
+      "outputUnits": 4000,
+      "product": "Citrus Spark",
+      "occurredAt": "2026-12-14T08:00:00+02:00",
+      "capturedAt": "2026-12-14T09:00:00+02:00"
+    },
+    {
+      "runId": "B",
+      "assetId": "T1",
+      "start": "2026-12-14T09:15:00+02:00",
+      "end": "2026-12-14T10:15:00+02:00",
+      "outputLot": "OB",
+      "outputUnits": 2000,
+      "product": "Ginger Ale",
+      "occurredAt": "2026-12-14T09:15:00+02:00",
+      "capturedAt": "2026-12-14T10:15:00+02:00"
+    },
+    {
+      "runId": "C",
+      "assetId": "T2",
+      "start": "2026-12-14T10:30:00+02:00",
+      "end": "2026-12-14T11:30:00+02:00",
+      "outputLot": "OC",
+      "outputUnits": 3000,
+      "product": "Lemon Tonic",
+      "occurredAt": "2026-12-14T10:30:00+02:00",
+      "capturedAt": "2026-12-14T11:30:00+02:00"
+    }
+  ],
+  "inputs": [
+    {
+      "inputId": "I1",
+      "lotId": "SGR-0248",
+      "runId": "A",
+      "massG": 400000,
+      "occurredAt": "2026-12-14T08:00:00+02:00",
+      "capturedAt": "2026-12-14T09:00:00+02:00"
+    },
+    {
+      "inputId": "I2",
+      "lotId": "SGR-0300",
+      "runId": "B",
+      "massG": 200000,
+      "occurredAt": "2026-12-14T09:15:00+02:00",
+      "capturedAt": "2026-12-14T10:15:00+02:00"
+    },
+    {
+      "inputId": "I3",
+      "lotId": "SGR-0248",
+      "runId": "C",
+      "massG": 300000,
+      "occurredAt": "2026-12-14T10:30:00+02:00",
+      "capturedAt": "2026-12-14T11:30:00+02:00"
+    }
+  ],
+  "shipments": [
+    {
+      "shipmentId": "S1",
+      "outputLot": "OA",
+      "destinationId": "Harare",
+      "units": 4000,
+      "occurredAt": "2026-12-14T09:05:00+02:00",
+      "capturedAt": "2026-12-14T09:05:00+02:00"
+    },
+    {
+      "shipmentId": "S2",
+      "outputLot": "OB",
+      "destinationId": "Mutare",
+      "units": 2000,
+      "occurredAt": "2026-12-14T10:20:00+02:00",
+      "capturedAt": "2026-12-14T10:20:00+02:00"
+    },
+    {
+      "shipmentId": "S3",
+      "outputLot": "OC",
+      "destinationId": "Bulawayo",
+      "units": 3000,
+      "occurredAt": "2026-12-14T11:35:00+02:00",
+      "capturedAt": "2026-12-14T11:35:00+02:00"
+    }
+  ],
+  "dispositions": [
+    {
+      "id": "INV-01",
+      "lotId": "SGR-0248",
+      "kind": "stock",
+      "massG": 200000,
+      "asOf": "2026-12-14T13:00:00+02:00",
+      "location": "Silo 1",
+      "occurredAt": "2026-12-14T13:00:00+02:00",
+      "capturedAt": "2026-12-14T13:00:00+02:00"
+    },
+    {
+      "id": "W-01",
+      "lotId": "SGR-0248",
+      "kind": "waste",
+      "massG": 20000,
+      "asOf": "2026-12-14T13:00:00+02:00",
+      "occurredAt": "2026-12-14T13:00:00+02:00",
+      "capturedAt": "2026-12-14T13:00:00+02:00"
+    }
+  ]
+}

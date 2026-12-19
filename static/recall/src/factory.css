@@ -1,0 +1,234 @@
+.fac-host {
+  position: relative;
+  overflow: hidden;
+  background: #f7fafb radial-gradient(#ccd9df 0.75px, transparent 0.9px) 0 0 /
+    16px 16px;
+  container-type: inline-size;
+}
+.fac-compact {
+  height: 100%;
+  width: 100%;
+  min-height: 200px;
+}
+.fac-full {
+  height: clamp(400px, 46vw, 620px);
+}
+.fac-plant {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  display: block;
+  font-family: "Inter Variable", Inter, sans-serif;
+}
+.fac-plant:active {
+  cursor: grabbing;
+}
+.fac-machine {
+  cursor: pointer;
+  transition: filter 0.12s ease;
+}
+.fac-machine:hover,
+.fac-machine:focus-visible {
+  filter: drop-shadow(0 0 5px #139b8b) brightness(1.06);
+}
+.fac-zoom {
+  display: flex;
+  position: absolute;
+  right: 14px;
+  bottom: 12px;
+  background: #fff;
+  border: 1px solid #d3dfe7;
+  box-shadow: 0 2px 5px #2642590e;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.fac-zoom button,
+.fac-inspector header button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  width: 31px;
+  height: 31px;
+  color: #435768;
+  border: 0;
+  background: white;
+  cursor: pointer;
+}
+.fac-zoom button + button {
+  border-left: 1px solid #dee6eb;
+}
+.fac-zoom button:hover,
+.fac-inspector header button:hover {
+  color: #007766;
+  background: #eef7f6;
+}
+.fac-zoom button[aria-pressed="true"] {
+  color: #007766;
+}
+.fac-inspector {
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  left: 10px;
+  width: min(295px, calc(100% - 20px));
+  border-radius: 8px;
+  border: 1px solid #d4dde4;
+  background: white;
+  box-shadow: 0 4px 14px #0d445921;
+  overflow: auto;
+  padding: 0 15px 12px;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.fac-inspector header {
+  padding: 8px 0 4px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: white;
+  position: sticky;
+  top: 0;
+}
+.fac-inspector h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+}
+.fac-inspector p,
+.fac-data p {
+  margin: 5px 0 9px;
+  color: var(--muted);
+}
+.fac-inspector .fac-gap,
+.fac-data .fac-gap {
+  background: #fff6df;
+  color: #804d02;
+  padding: 10px;
+  border-radius: 6px;
+}
+.fac-entry {
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.fac-entry p {
+  margin: 3px 0;
+}
+.fac-status button,
+.fac-entry button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--teal);
+  font-weight: 600;
+  padding: 0;
+}
+.fac-entry button {
+  margin-top: 8px;
+}
+.fac-panel {
+  overflow: hidden;
+}
+.fac-actions,
+.fac-controls,
+.fac-info {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 14px 18px;
+  font-size: 13px;
+}
+.fac-actions {
+  border-bottom: 1px solid var(--line);
+}
+.fac-actions label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+}
+.fac-actions span,
+.fac-info,
+.fac-status {
+  color: var(--muted);
+}
+.fac-actions button {
+  margin-left: auto;
+}
+.fac-info {
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+  gap: 18px;
+}
+.fac-info span {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.fac-info i {
+  width: 9px;
+  height: 9px;
+  display: block;
+  border-radius: 100%;
+}
+.fac-controls input {
+  flex: 1;
+  min-width: 100px;
+  accent-color: var(--teal);
+}
+.fac-controls button {
+  padding-inline: 10px;
+}
+.fac-status {
+  padding: 0 18px 16px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.fac-status button {
+  margin-left: 5px;
+}
+.fac-data {
+  overflow: auto;
+}
+.fac-data td {
+  vertical-align: top;
+  white-space: normal;
+}
+.fac-data summary {
+  font-weight: 600;
+  color: var(--teal);
+  cursor: pointer;
+}
+@media (min-width: 850px) and (prefers-reduced-motion: no-preference) {
+  .fac-flow {
+    animation: fac-flow 2.4s linear infinite;
+  }
+  @keyframes fac-flow {
+    to {
+      stroke-dashoffset: -39px;
+    }
+  }
+}
+@media (max-width: 700px) {
+  .fac-full {
+    height: 340px;
+  }
+  .fac-actions,
+  .fac-info,
+  .fac-controls {
+    padding: 12px;
+  }
+  .fac-actions button {
+    margin: 0;
+  }
+  .fac-controls input {
+    order: 5;
+    flex-basis: 100%;
+  }
+}
