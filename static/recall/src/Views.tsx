@@ -1,7 +1,6 @@
 import { ArchiveCase, ProjectAccess } from "./Admin";
-import { useState } from "react";
+import React, { useState } from "react";
 import {
-  CircleAlert,
   Boxes,
   Scale,
   ScanSearch,
@@ -21,14 +20,18 @@ import {
   Filter,
   ExternalLink,
   RefreshCw,
+  CircleCheck,
+  CircleX,
 } from "lucide-react";
 import { analyze } from "@/core/analysis";
+import { accepted } from "@/core/findings";
 import type { Workspace, Finding } from "@/contracts";
 import Factory from "./Factory";
 import {
   type Props,
   local,
   percent,
+  plural,
   num,
   kg,
   Bar,
@@ -96,6 +99,125 @@ function Readiness({ c, a, open, go }: Props) {
           ))}
         </div>
       </button>
+    </section>
+  );
+}
+/** The closure decision: what is complete, what is not, and the one action
+ * that moves the investigation forward. Every value is calculated. */
+function Decision({ c, a, go, open }: Props) {
+  const { mass: m, recovery: r } = a;
+  const done = c.tasks.filter((t) => t.done && t.sync === "current").length;
+  const tasksOk = c.tasks.length > 0 && done === c.tasks.length && !c.stale;
+  const blockers = a.checks.filter((check) => !check.ok);
+  const short = r.rows.filter((row) => row.missing > 0);
+  const evidenceRules = ["duplicate", "receipt", "conflict", "over", "dispatch"];
+  const target = sorted(a.findings).find((f) => evidenceRules.includes(f.rule));
+  const duplicate = a.findings.some((f) => f.rule === "duplicate");
+  const paradox = tasksOk && m.balanced && r.missing > 0;
+  const facts = [
+    {
+      label: "Jira follow-ups",
+      ok: tasksOk,
+      value: c.tasks.length ? percent(done, c.tasks.length) : "None",
+      detail: c.tasks.length
+        ? done + " of " + plural(c.tasks.length, "task") + " done" +
+          (c.stale ? " · refresh needed" : local ? " · sample" : "")
+        : "No linked Jira tasks",
+      click: () => go("tasks"),
+    },
+    {
+      label: "Material balance",
+      ok: m.balanced,
+      value: kg(m.gapG),
+      detail: m.balanced ? "Unaccounted · within tolerance" : "Unaccounted material",
+      click: () => go("mass"),
+    },
+    {
+      label: "Distinct recovery evidence",
+      ok: r.missing === 0,
+      value: r.missing ? plural(r.missing, "bottle") : percent(r.verified, r.shipped),
+      detail: r.missing
+        ? "Without evidence · " + num(r.verified) + " of " + num(r.shipped) +
+          " verified (" + percent(r.verified, r.shipped) + ")"
+        : num(r.verified) + " of " + num(r.shipped) + " verified",
+      click: () => go("distribution"),
+    },
+  ];
+  const headline = a.eligible
+    ? "Evidence supports a request for independent human review."
+    : paradox
+      ? "Every Jira task is done and every kilogram is accounted for, yet " +
+        plural(r.missing, "bottle") +
+        " still lack distinct recovery evidence."
+      : "Closure is blocked by " +
+        blockers.map((b) => b.label.toLowerCase()).join(", ") + ".";
+  const why = a.eligible
+    ? "RECALL cannot certify safety. A reviewer who did not request the review must sign."
+    : r.missing
+      ? "Task completion records work done, not proof of recovery. " +
+        short
+          .map(
+            (row) =>
+              row.shipment.shipmentId + " (" + row.shipment.destinationId + ") is short " +
+              plural(row.missing, "bottle") +
+              (row.conflicts.length
+                ? ", claimed by conflicting " +
+                  (row.conflicts.length === 1 ? "receipt " : "receipts ") +
+                  row.conflicts.join(" and ")
+                : ""),
+          )
+          .join("; ") +
+        "."
+      : blockers.map((b) => b.label + ": " + b.detail).join(" · ");
+  return (
+    <section className={"panel decision" + (a.eligible ? " is-ready" : "")}>
+      <header className="panelHead">
+        <h2>Closure decision</h2>
+        <button
+          className={"pill " + (a.eligible ? "good" : "bad")}
+          onClick={() => open("review")}
+        >
+          {a.eligible ? "Ready for review" : "Blocked"}
+        </button>
+      </header>
+      <div className="decisionBody">
+        <div className="decisionFacts">
+          {facts.map((f) => (
+            <button key={f.label} onClick={f.click} className={f.ok ? "ok" : "no"}>
+              <small>
+                {f.ok ? <CircleCheck size={15} /> : <CircleX size={15} />}
+                {f.label}
+              </small>
+              <b>{f.value}</b>
+              <span>{f.detail}</span>
+            </button>
+          ))}
+        </div>
+        <div className="decisionVerdict">
+          <p className="decisionHeadline">{headline}</p>
+          <p>{why}</p>
+          <div className="actions">
+            {target && (
+              <button className="btn primary" onClick={() => open("finding", target.id)}>
+                <ShieldCheck size={16} />
+                Open unresolved evidence · {target.subjectId}
+              </button>
+            )}
+            {duplicate && (
+              <button className="btn" onClick={() => go("distribution")}>
+                Compare receipts
+                <ArrowRight size={15} />
+              </button>
+            )}
+            {!target && (
+              <button className="btn" onClick={() => open("review")}>
+                Review checklist
+                <ArrowRight size={15} />
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
     </section>
   );
 }
@@ -170,24 +292,7 @@ export function Overview(p: Props) {
           </button>
         ))}
       </div>
-      {r.missing > 0 &&
-        c.tasks.length > 0 &&
-        c.tasks.every((task) => task.done && task.sync === "current") && (
-          <button className="riskSummary" onClick={() => go("distribution")}>
-            <CircleAlert size={18} />
-            <span>
-              {percent(c.tasks.filter((t) => t.done).length, c.tasks.length)}{" "}
-              Jira completion{local ? " (sample)" : ""} · {kg(m.gapG)} material
-              gap ·{" "}
-              <strong>
-                {num(r.missing)}{" "}
-                {r.missing === 1 ? "bottle lacks" : "bottles lack"} distinct
-                recovery evidence
-              </strong>
-            </span>
-            <ArrowRight size={16} />
-          </button>
-        )}
+      <Decision {...p} />
       <div className="overviewGrid">
         <section className="panel mapPanel">
           <header className="panelHead">
@@ -339,8 +444,11 @@ export function Overview(p: Props) {
           ))}
       </section>
       <button className="textBtn" onClick={() => go("register")}>
-        {p.cases.filter((item) => item.phase !== "Exercise closed").length}{" "}
-        active investigations · Incident Register
+        {plural(
+          p.cases.filter((item) => item.phase !== "Exercise closed").length,
+          "active investigation",
+        )}{" "}
+        · Incident Register
         <ArrowRight size={15} />
       </button>
     </div>
@@ -483,6 +591,101 @@ export function Mass(p: Props) {
     </div>
   );
 }
+/** Side-by-side comparison of receipts that claim the same issuer reference.
+ * Credit follows the recovery engine: only the first accepted claim counts. */
+function ReceiptComparison({ c, f, open }: Props & { f: Finding }) {
+  const [, ownerId, otherId] = f.path;
+  const claims = [ownerId, otherId]
+    .map((id) => c.receipts.find((r) => r.id === id))
+    .filter((r): r is NonNullable<typeof r> => !!r);
+  if (claims.length < 2) return null;
+  const rows = claims.map((r, i) => {
+    const shipment = c.shipments.find((s) => s.shipmentId === r.shipmentId);
+    const e = c.evidence.find((ev) => ev.id === r.evidenceId);
+    const credit =
+      i === 0 && accepted(c, r.id, r.evidenceId)
+        ? Math.min(r.units, shipment?.units ?? r.units)
+        : 0;
+    return { r, shipment, e, credit, role: i === 0 ? "First claim" : "Later claim" };
+  });
+  const pending = rows.find((x) => x.e && x.e.state === "pending");
+  const fields: [string, (x: (typeof rows)[number]) => React.ReactNode][] = [
+    ["Receipt", (x) => <code>{x.r.id}</code>],
+    ["Issuer", (x) => x.r.issuerId],
+    ["Issuer reference", (x) => <code>{x.r.reference}</code>],
+    ["Shipment", (x) => <code>{x.r.shipmentId}</code>],
+    ["Destination", (x) => x.shipment?.destinationId ?? "Unknown"],
+    ["Dispatched", (x) => (x.shipment ? plural(x.shipment.units, "bottle") : "Unknown")],
+    ["Claimed quantity", (x) => plural(x.r.units, "bottle")],
+    [
+      "Review status",
+      (x) => (
+        <span className={"pill " + (x.e?.state === "accepted" ? "good" : x.e?.state === "rejected" ? "bad" : "warn")}>
+          {x.e ? x.e.state[0].toUpperCase() + x.e.state.slice(1) : "No evidence"}
+        </span>
+      ),
+    ],
+    ["Recovery credit", (x) => <b className={x.credit ? "okText" : "badText"}>{plural(x.credit, "bottle")}</b>],
+    ["Captured", (x) => time(x.r.capturedAt, true) + " CAT"],
+  ];
+  return (
+    <div className="compare">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Field</th>
+            {rows.map((x) => (
+              <th scope="col" key={x.r.id}>
+                {x.role}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {fields.map(([label, cell]) => {
+            const values = rows.map(cell);
+            const same =
+              ["Issuer", "Issuer reference"].includes(label);
+            return (
+              <tr key={label} className={same ? "same" : ""}>
+                <th scope="row">
+                  {label}
+                  {same && <small> · identical</small>}
+                </th>
+                {values.map((v, i) => (
+                  <td key={i}>{v}</td>
+                ))}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      <div className="compareNotes">
+        <div>
+          <h3>Conflict</h3>
+          <p>{f.explanation}</p>
+        </div>
+        <div>
+          <h3>Required action · {f.owner}</h3>
+          <p>{f.action}</p>
+        </div>
+        <div className="actions">
+          {pending?.e && (
+            <button className="btn primary" onClick={() => open("verify", pending.e!.id)}>
+              <ShieldCheck size={16} />
+              Review evidence {pending.e.id}
+            </button>
+          )}
+          {rows.map((x) => (
+            <button key={x.r.id} className="btn" onClick={() => open("source", x.r.id)}>
+              Source {x.r.id}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
 export function Distribution(p: Props) {
   const {
     c,
@@ -521,6 +724,7 @@ export function Distribution(p: Props) {
           </h1>
           <Bar value={r.verified} max={r.shipped} />
           <p>
+            {percent(r.verified, r.shipped)} verified ·{" "}
             {num(r.missing)} outstanding across{" "}
             {r.rows.filter((row) => row.missing).length}{" "}
             {r.rows.filter((row) => row.missing).length === 1
@@ -612,47 +816,7 @@ export function Distribution(p: Props) {
         .map((f) => (
           <section key={f.id} className="panel">
             <FindingRow f={f} open={open} />
-            {f.rule === "duplicate" && (
-              <div className="claims">
-                {f.path
-                  .flatMap((id) => c.receipts.filter((row) => row.id === id))
-                  .map((row) => {
-                    const e = c.evidence.find((ev) => ev.id === row.evidenceId);
-                    const duplicate = row.id === f.subjectId;
-                    return (
-                      <button
-                        key={row.id}
-                        onClick={() => open("source", row.id)}
-                      >
-                        <strong>
-                          {duplicate ? "Conflicting claim" : "Original receipt"}{" "}
-                          · {row.id}
-                        </strong>
-                        <span>
-                          {row.issuerId} / {row.reference} ·{" "}
-                          {e?.state ?? "Unknown"}
-                        </span>
-                        <span>
-                          {row.shipmentId} ·{" "}
-                          {
-                            c.shipments.find(
-                              (s) => s.shipmentId === row.shipmentId,
-                            )?.destinationId
-                          }{" "}
-                          · {num(row.units)}{" "}
-                          {row.units === 1 ? "bottle" : "bottles"}
-                        </span>
-                        <small>
-                          {duplicate && e?.state !== "rejected"
-                            ? "No credit. This reference already supports another shipment. "
-                            : ""}
-                          {e?.reason}
-                        </small>
-                      </button>
-                    );
-                  })}
-              </div>
-            )}
+            {f.rule === "duplicate" && <ReceiptComparison {...p} f={f} />}
           </section>
         ))}
       <section className="panel">
@@ -665,9 +829,9 @@ export function Distribution(p: Props) {
             key={r.id}
             onClick={() => open("source", r.id)}
           >
-            <code>{r.reference}</code>
+            <code>{r.id}</code>
             <span>
-              {r.issuerId} → {r.shipmentId}
+              {r.issuerId} / {r.reference} → {r.shipmentId}
             </span>
             <b>
               {num(r.units)} {r.units === 1 ? "bottle" : "bottles"}

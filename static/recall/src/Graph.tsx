@@ -118,7 +118,7 @@ function catalog({ c, a }: GraphData) {
       [
         ["Equipment", assetName(r.assetId)],
         ["Interval", cat(r.start) + " – " + cat(r.end)],
-        ["Output", count(r.outputUnits) + " bottles"],
+        ["Output", count(r.outputUnits) + (r.outputUnits === 1 ? " bottle" : " bottles")],
         [
           "Ingredients",
           c.inputs
@@ -137,7 +137,7 @@ function catalog({ c, a }: GraphData) {
       Box,
       [
         ["Product", r.product || "Unspecified"],
-        ["Output", count(r.outputUnits) + " bottles"],
+        ["Output", count(r.outputUnits) + (r.outputUnits === 1 ? " bottle" : " bottles")],
         ["From run", r.runId],
       ],
       { ...r, occurredAt: r.end },
@@ -169,10 +169,10 @@ function catalog({ c, a }: GraphData) {
       Truck,
       [
         ["Destination", s.destinationId],
-        ["Dispatched", count(s.units) + " bottles"],
+        ["Dispatched", count(s.units) + (s.units === 1 ? " bottle" : " bottles")],
         [
           "Distinct recovery",
-          row ? count(row.verified) + " bottles" : "Outside scope",
+          row ? count(row.verified) + (row.verified === 1 ? " bottle" : " bottles") : "Outside scope",
         ],
       ],
       s,
@@ -201,7 +201,7 @@ function catalog({ c, a }: GraphData) {
       [
         ["Issuer", r.issuerId],
         ["Shipment", r.shipmentId],
-        ["Claimed", count(r.units) + " bottles"],
+        ["Claimed", count(r.units) + (r.units === 1 ? " bottle" : " bottles")],
         ["Evidence", r.evidenceId],
       ],
       r,
@@ -501,8 +501,8 @@ function Canvas({
   const viewport = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; y: number } | null>(null);
   const [width, setWidth] = useState(WIDTH);
+  const [paneHeight, setPaneHeight] = useState(0);
   const [zoom, setZoom] = useState(1);
-  const scale = Math.min(1.25, Math.max(0.82, width / WIDTH)) * zoom;
   const height =
     HEADER +
     Math.max(
@@ -511,12 +511,19 @@ function Canvas({
     ) *
       ROW +
     10;
+  // Fit both dimensions so every production run, including late-discovered
+  // ones, is visible without scrolling at the default zoom.
+  const fit = Math.min(width / WIDTH, paneHeight ? paneHeight / height : 1);
+  const scale = Math.min(1.25, Math.max(0.68, fit)) * zoom;
   const origin = HEADER + (height - HEADER - 10) / 2;
   const [lot, run, out, dest] = columns;
 
   useLayoutEffect(() => {
     const el = viewport.current!;
-    const observer = new ResizeObserver(() => setWidth(el.clientWidth));
+    const observer = new ResizeObserver(() => {
+      setWidth(el.clientWidth);
+      setPaneHeight(el.clientHeight);
+    });
     observer.observe(el);
     return () => observer.disconnect();
   }, []);

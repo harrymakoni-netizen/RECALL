@@ -147,5 +147,14 @@ export function Bar({ value, max }: { value: number; max: number }) {
     </div>
   );
 }
+/** One decimal, truncated, so progress is never overstated (9,000 / 9,800
+ * shows 91.8%, 2 / 3 shows 66.6%, and only a complete set shows 100%). */
 export const percent = (value: number, max: number) =>
-  max === 0 ? "—" : Math.floor((100 * value) / max) + "%";
+  max === 0
+    ? "—"
+    : (Math.floor((1000 * value) / max) / 10).toLocaleString("en-GB", {
+        maximumFractionDigits: 1,
+      }) + "%";
+/** Count with a correctly inflected noun: plural(1, "bottle") → "1 bottle". */
+export const plural = (n: number, one: string, many = one + "s") =>
+  n.toLocaleString("en-GB") + " " + (n === 1 ? one : many);

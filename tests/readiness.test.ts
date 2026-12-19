@@ -76,3 +76,28 @@ it("opens the same-app ATLAS agent in Rovo with project and case context only", 
     vi.doUnmock("@forge/bridge");
   }
 });
+it("passes a specific question to ATLAS in Rovo without adding record data", async () => {
+  const open = vi.fn();
+  vi.doMock("@forge/bridge", () => ({ rovo: { open } }));
+  try {
+    const { launchAtlas } = await import("../static/recall/src/Rovo");
+    await launchAtlas("RC-014", "RCL", "Which receipt was duplicated?");
+    const prompt: string = open.mock.calls[0][0].prompt;
+    expect(prompt.startsWith("Which receipt was duplicated?")).toBe(true);
+    expect(prompt).toContain("investigation RC-014");
+    expect(prompt).not.toMatch(/R1X|9,?800|Gweru/);
+  } finally {
+    vi.doUnmock("@forge/bridge");
+  }
+});
+it("formats progress without overstating it and inflects counts", async () => {
+  const { percent, plural } = await import("../static/recall/src/common");
+  expect(percent(9000, 9800)).toBe("91.8%");
+  expect(percent(2, 3)).toBe("66.6%");
+  expect(percent(9799, 9800)).toBe("99.9%");
+  expect(percent(1, 1)).toBe("100%");
+  expect(percent(0, 0)).toBe("—");
+  expect(plural(1, "shipment")).toBe("1 shipment");
+  expect(plural(800, "bottle")).toBe("800 bottles");
+  expect(plural(1, "active investigation")).toBe("1 active investigation");
+});

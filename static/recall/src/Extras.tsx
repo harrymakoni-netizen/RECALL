@@ -26,6 +26,7 @@ import {
   TimerReset,
   Truck,
   Waves,
+  Copy,
 } from "lucide-react";
 import type { AtlasAnswer, Case } from "@/contracts";
 import type { ViewProps } from "@/ui";
@@ -776,7 +777,40 @@ function AtlasPanel({
         };
   const answer = result?.answer;
   const target = topic === "finding" ? "evidence" : links[topic];
-  const property = topic === "finding" ? "Finding detail" : topics[topic];
+  // Ask the investigation's own question, phrased from calculated values.
+  const gap = a.mass.gapG;
+  const ask = (id: keyof typeof topics) =>
+    id === "path"
+      ? a.trace.indirect.includes(run)
+        ? "Why is Run " + run + " under review?"
+        : "Why is Run " + run + " in scope?"
+      : id === "balance"
+        ? gap && gap > 0
+          ? "Where did the missing " + (gap / 1000).toLocaleString("en-GB") + " kg go?"
+          : "How does the material balance close?"
+        : id === "evidence"
+          ? a.recovery.missing
+            ? "Why are " +
+              a.recovery.missing.toLocaleString("en-GB") +
+              (a.recovery.missing === 1 ? " bottle" : " bottles") +
+              " still outstanding?"
+            : "What evidence is missing?"
+          : id === "review"
+            ? a.eligible
+              ? "Can review proceed?"
+              : "Why is review blocked?"
+            : id === "changes"
+              ? "What changed between revisions?"
+              : id === "brief"
+                ? "Generate an executive briefing"
+                : topics[id];
+  const duplicate = a.findings.find((f) => f.rule === "duplicate" && !f.resolved);
+  const property =
+    topic === "finding"
+      ? duplicate && finding === duplicate.id
+        ? "Which receipt was duplicated?"
+        : "Finding detail"
+      : ask(topic);
   return (
     <div className="rx">
       <div className="rx-intro">
@@ -787,7 +821,16 @@ function AtlasPanel({
         </span>
       </div>
       {import.meta.env.MODE === "forge" && live === c && (
-        <Rovo project={projectKey} id={c.id} />
+        <Rovo
+          project={projectKey}
+          id={c.id}
+          questions={[
+            ask("review"),
+            ...(duplicate ? ["Which receipt was duplicated?"] : []),
+            ask("evidence"),
+            ask("brief"),
+          ]}
+        />
       )}
       <div className="rx-columns rx-atlas">
         <section className="panel">
@@ -804,10 +847,22 @@ function AtlasPanel({
                   onClick={() => choose(id)}
                 >
                   <Icon size={16} />
-                  {topics[id]}
+                  {ask(id)}
                 </button>
               );
             })}
+            {duplicate && (
+              <button
+                aria-pressed={topic === "finding" && finding === duplicate.id}
+                onClick={() => {
+                  setFinding(duplicate.id);
+                  choose("finding");
+                }}
+              >
+                <Copy size={16} />
+                Which receipt was duplicated?
+              </button>
+            )}
             {!!a.findings.length && (
               <button
                 aria-pressed={topic === "finding"}

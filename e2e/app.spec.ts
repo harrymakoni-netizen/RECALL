@@ -74,17 +74,23 @@ test("exercise", async ({ page: p }) => {
       await p.mouse.move(0, 0);
       await p.getByRole("status").waitFor({ state: "hidden" });
       await expect(
-        p.getByText("800 bottles lack distinct recovery evidence"),
+        p.getByText(
+          /Every Jira task is done and every kilogram is accounted for, yet 800 bottles still lack distinct recovery evidence/,
+        ),
       ).toBeVisible();
+      await expect(p.getByText("91.8%", { exact: true }).first()).toBeVisible();
       await p.screenshot({ path: "test-results/views/conflict.png" });
       const file = p.waitForEvent("download");
       await click("Export PDF");
       await (await file).saveAs("test-results/RC-014.pdf");
       await click("Distribution");
       await expect(
-        p.getByText("800 outstanding across 1 shipment", { exact: true }),
+        p.getByText(/800 outstanding across 1 shipment$/),
       ).toBeVisible();
-      await expect(p.getByText(/Conflicting claim/)).toBeVisible();
+      const comparison = p.locator(".compare");
+      await expect(comparison.getByText("Later claim")).toBeVisible();
+      await expect(comparison.getByText("Recovery credit")).toBeVisible();
+      await expect(comparison.getByText("0 bottles", { exact: true })).toBeVisible();
       await p.screenshot({
         path: "test-results/views/comparison.png",
         fullPage: true,

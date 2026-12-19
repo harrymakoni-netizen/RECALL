@@ -97,6 +97,12 @@ function Main() {
     [switcher, setSwitcher] = useState(false);
   const [popup, modal] = useState<Popup | null>(null),
     [focusId, focus] = useState("");
+  // Re-render every 30 s so the freshness label stays truthful.
+  const [clock, tick] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => tick(Date.now()), 30000);
+    return () => clearInterval(timer);
+  }, []);
   const live = ws?.cases.find((c) => c.id === id) ?? ws?.cases[0];
   const c = replay ?? live;
   const a = useMemo(() => c && analyze(c), [c]);
@@ -344,6 +350,15 @@ function Main() {
     page === "overview" ? c.title : nav.find((n) => n[0] === page)?.[1];
   const lot = c.lots.find((l) => l.lotId === c.rootLotId);
   const isStale = stale || live.stale;
+  const watching = !local && live.tasks.length > 0 && !ws.issueKey;
+  const age = Math.max(0, Math.round((clock - Date.parse(live.lastSync)) / 60000));
+  const freshness = isStale
+    ? live.stale && !stale
+      ? "Jira changed"
+      : "Stale"
+    : watching
+      ? "Jira checked " + (age < 1 ? "just now" : age === 1 ? "1 min ago" : age < 60 ? age + " min ago" : time(live.lastSync) + " CAT")
+      : "Updated " + time(live.lastSync) + " CAT";
   const replayMeta = (
     replay as (Case & { replay?: { time: string; basis: string } }) | null
   )?.replay;
@@ -477,8 +492,8 @@ function Main() {
           </span>
           <i className="sep" />
           <button
-            className="refresh"
-            aria-label="Refresh investigation"
+            className={"refresh" + (isStale ? " is-stale" : watching ? " is-live" : "")}
+            aria-label={"Refresh investigation · " + freshness}
             title={
               "Last refresh " +
               time(live.lastSync, true) +
@@ -500,7 +515,7 @@ function Main() {
             }
           >
             <RefreshCw size={15} className={busy ? "spin" : ""} />
-            <span>{isStale ? "Stale" : time(live.lastSync) + " CAT"}</span>
+            <span>{freshness}</span>
           </button>
           <button className="atlasBtn" onClick={() => go("atlas")}>
             <Orbit size={17} />
@@ -518,8 +533,19 @@ function Main() {
           )}
           {isStale && (
             <div className="notice">
-              Stale view · Changes paused
-              <button onClick={load}>Reload records</button>
+              {live.stale && !stale
+                ? "A linked Jira issue changed after the last refresh · Edits paused until RECALL re-reads Jira"
+                : "Stale view · Changes paused"}
+              {live.stale && !stale && !readOnly ? (
+                <button
+                  disabled={busy}
+                  onClick={() => run({ type: "refresh" }, "Jira refresh completed")}
+                >
+                  Refresh from Jira
+                </button>
+              ) : (
+                <button onClick={load}>Reload records</button>
+              )}
             </div>
           )}
           {error && !popup && (

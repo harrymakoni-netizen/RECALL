@@ -1342,3 +1342,236 @@ pre {
     font-size: 11px;
   }
 }
+/* Closure decision: the contradiction between work done and proof held. */
+.decision .panelHead h2 {
+  font-size: 15px;
+}
+.decisionBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+}
+.decisionFacts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-right: 1px solid var(--line);
+}
+.decisionFacts button {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 6px;
+  padding: 18px 20px 20px;
+  text-align: left;
+  border-radius: 0;
+  background: none;
+  min-width: 0;
+}
+.decisionFacts button + button {
+  border-left: 1px solid var(--line);
+}
+.decisionFacts button:hover {
+  background: #f7fafb;
+}
+.decisionFacts small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.decisionFacts .ok small svg {
+  color: var(--teal);
+}
+.decisionFacts .no small svg {
+  color: #c2412f;
+}
+.decisionFacts b {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.decisionFacts .no b {
+  color: #b23a2a;
+}
+.decisionFacts span {
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+.decisionVerdict {
+  padding: 18px 22px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.5;
+  background: #fbf7f4;
+  border-radius: 0 0 10px 0;
+}
+.decision.is-ready .decisionVerdict {
+  background: #f1f9f6;
+}
+.decisionHeadline {
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+.decisionVerdict .actions {
+  margin-top: auto;
+  padding-top: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+@media (max-width: 1180px) {
+  .decisionBody {
+    grid-template-columns: 1fr;
+  }
+  .decisionFacts {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .decisionVerdict {
+    border-radius: 0 0 10px 10px;
+  }
+}
+@media (max-width: 640px) {
+  .decisionFacts {
+    grid-template-columns: 1fr;
+  }
+  .decisionFacts button + button {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+}
+.badText {
+  color: #b23a2a;
+}
+/* Duplicate receipt comparison */
+.compare {
+  border-top: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+}
+.compare table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  table-layout: fixed;
+}
+.compare th,
+.compare td {
+  text-align: left;
+  padding: 9px 16px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+.compare thead th {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+  background: #f7fafb;
+}
+.compare thead th:nth-child(2) {
+  color: var(--teal);
+}
+.compare thead th:nth-child(3) {
+  color: #b23a2a;
+}
+.compare tbody th {
+  font-weight: 500;
+  color: var(--muted);
+  width: 34%;
+}
+.compare tbody th small {
+  color: #a06410;
+  font-weight: 600;
+}
+.compare tr.same td {
+  background: #fff8ea;
+}
+.compare td:nth-child(3) {
+  background: #fdf6f4;
+}
+.compare tr.same td:nth-child(3) {
+  background: #fff8ea;
+}
+.compare tbody tr:last-child th,
+.compare tbody tr:last-child td {
+  border-bottom: 0;
+}
+.compare code {
+  font-family: var(--mono);
+  font-size: 12.5px;
+}
+.compareNotes {
+  border-left: 1px solid var(--line);
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.compareNotes h3 {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+.compareNotes .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+}
+@media (max-width: 1100px) {
+  .compare {
+    grid-template-columns: 1fr;
+  }
+  .compareNotes {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+}
+.refresh.is-live::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--teal);
+  box-shadow: 0 0 0 3px #d0efea;
+}
+.refresh.is-stale {
+  color: #9c5c06;
+}
+.rovoPanel .line {
+  border: 0;
+}
+.rovoAsk {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 16px 14px;
+}
+.rovoAsk .chip {
+  font-size: 12.5px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid #b9e2da;
+  background: #f1f9f7;
+  color: #005e51;
+}
+.rovoAsk .chip:hover {
+  background: #dff5f1;
+}
