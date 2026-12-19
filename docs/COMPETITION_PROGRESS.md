@@ -31,3 +31,8 @@ Astra's branch was merged unchanged except for package files, where Astra's scop
 ## Open
 
 See [final release checklist](FINAL_RELEASE_CHECKLIST.md).
+
+### Development deploy (owner)
+- Sprint build deployed to development. `forge install list`: recall-industrial.atlassian.net, Jira, development, Up-to-date.
+- `forge lint`: No issues found.
+- Live checks of the new features (decision panel, receipt comparison, freshness, Rovo, PDF, guide) pending owner report.

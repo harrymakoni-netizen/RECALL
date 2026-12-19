@@ -2,7 +2,7 @@
 
 Classification: **Live verified** (observed on `recall-industrial.atlassian.net`, reported by the owner), **Locally tested** (automated tests, with Forge and Jira simulated where noted, or local browser), **Unverified** (implemented, not yet observed live), **Partial**, **Blocked**, **Not implemented**.
 
-Live results below come from the owner's report of the development deployment before this sprint. Nothing in this sprint has been deployed yet: the new UI features are locally tested only until the next `forge deploy -e development`.
+Live results below come from the owner's reports. The sprint build has been deployed to development: `forge install list` shows one installation on recall-industrial.atlassian.net (Jira, development, Up-to-date). The new UI features stay "Locally tested" until the owner confirms each one on the site.
 
 | Feature | Status | Evidence | Live check to run |
 | --- | --- | --- | --- |
@@ -36,4 +36,4 @@ Live results below come from the owner's report of the development deployment be
 - `npm run typecheck`: clean.
 - `npm run build`, `npm run build:forge`: pass; bundle verifier confirms no local simulation in the Forge build.
 - `npm run e2e`: 2/2 (local mode, Chromium).
-- `forge lint`: not run in this sprint (needs the owner's Forge login). Run before deploying.
+- `forge lint`: "No issues found" (owner's machine, after the sprint deploy).
