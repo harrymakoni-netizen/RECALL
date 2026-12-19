@@ -47,6 +47,10 @@ const event = (eventType: string, issueId = "10050", timestamp?: string) =>
   );
 
 describe("Jira event synchronisation", () => {
+  it("preserves the epoch milliseconds string from a delayed Jira event", async () => {
+    await event("avi:jira:updated:issue", "10050", String(Date.parse(c.lastSync)-60000));
+    expect((await load()).cases[0].stale).toBe(false);
+  });
   it("flags the linked case stale without writing revisions or calling Jira", async () => {
     const calls = jira.calls.length;
     const before = store.sets;

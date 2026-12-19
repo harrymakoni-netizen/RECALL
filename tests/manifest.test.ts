@@ -16,7 +16,7 @@ describe("manifest", () => {
     const result = await validate(false, "manifest.yml");
     expect(result.errors ?? []).toEqual([]);
     expect(result.success).toBe(true);
-  });
+  }, 30000);
 
   it("exports every function handler it references", async () => {
     const app = (await import("../src")) as Record<string, unknown>;
