@@ -1,5 +1,7 @@
 # RECALL
 
+For the existing registered development installation follow [readiness instructions](docs/READINESS.md) first. Preserve the installed app ID.
+
 Industrial risk intelligence and evidence-based recall management for Jira. Trace a supplier alert through production and recovery. Distinguish recorded uses from exposure questions and task completion from independent evidence. Synthetic exercise only.
 
 ## Local setup
@@ -23,7 +25,7 @@ Open http://localhost:3000. No credentials are needed. Local storage holds sampl
 ## Verification
 
 ```sh
-npm test            # 150 Vitest tests; Forge and Jira are mocked
+npm test            # Vitest suite; Forge and Jira are mocked
 npm run typecheck
 npm run build       # local build to static/recall/dist-local
 npm run e2e         # Playwright, local mode; set CHROMIUM_PATH if needed
@@ -42,4 +44,4 @@ RECALL installs as a Forge app with a project page, an issue panel, a Jira event
 - [Architecture](docs/ARCHITECTURE.md), [contracts](docs/SHARED_CONTRACTS.md), [imports](docs/IMPORTS.md), [design](docs/DESIGN_SYSTEM.md), [backend handoff](docs/BACKEND_HANDOFF.md)
 - [Audit](docs/INDEPENDENT_AUDIT.md), [integration testing](docs/INTEGRATION_TESTING.md), [production readiness](docs/PRODUCTION_READINESS.md), [status](docs/DEVELOPMENT_STATUS.md)
 
-The manifest carries a placeholder app ID until `forge register` is run. The Forge features are tested against mocked platform APIs and are not yet verified on a live site. Scenario costs are assumptions. Exercise decisions cannot certify safety.
+The shared manifest carries a placeholder. Keep the registered ID in the deployment checkout. The Forge features are tested against mocked platform APIs and are not yet verified on a live site. Scenario costs are assumptions. Exercise decisions cannot certify safety.

@@ -22,7 +22,7 @@ ATLAS cannot write. It must not certify safety, release quarantine, approve evid
 
 ## Fallback
 
-The in-app ATLAS page does not use Rovo. It shows deterministic explanations labelled as such, and works on every site.
+The in-app explanations are deterministic. On enabled Forge sites Open in Rovo starts a separate conversation via the official bridge. See [readiness](READINESS.md).
 
 ## Status
 

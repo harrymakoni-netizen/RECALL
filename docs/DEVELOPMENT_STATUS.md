@@ -16,7 +16,7 @@ Updated 19 December 2026. Branch `claude/forge-backend`.
 - [x] Evidence revoke and exercise reopen
 - [x] RC-014 validation and unseen-data tests
 - [x] Documentation set
-- [ ] `forge login`, `forge register`, `forge lint` (owner)
+- [ ] `forge login`, verify installed ID, `forge lint` (owner)
 - [ ] Deploy and install on two sites, run the [live checklist](INTEGRATION_TESTING.md) (owner)
 - [ ] Enable sharing and test the installation link (owner, after approval)
 - [ ] Confluence evidence links (P1, not implemented)

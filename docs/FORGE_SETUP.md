@@ -1,5 +1,7 @@
 # Forge setup (developer)
 
+**Existing installation:** Follow [the update procedure](READINESS.md). Do not register this application again.
+
 Everything here runs on your own machine. Credentials stay in the Forge CLI's local keychain. Never paste an API token into chat, an issue, a commit or a file in this repository.
 
 ## Prerequisites
