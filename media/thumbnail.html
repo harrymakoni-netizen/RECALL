@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>RECALL thumbnail 3:2</title>
+<style>
+@font-face { font-family: Inter; src: url(../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2) format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "IBM Plex Mono"; src: url(../node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2) format("woff2"); font-weight: 400; }
+@font-face { font-family: "IBM Plex Mono"; src: url(../node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2) format("woff2"); font-weight: 500; }
+:root { --g: #111e2b; --g2: #182a3a; --line: #2a3d4f; --ink: #eef3f6; --muted: #93a4b4; --teal: #28d4b4; --teal2: #98f9dc; --amber: #e0a43c; --red: #f0776a; --mono: "IBM Plex Mono", monospace; }
+* { box-sizing: border-box; margin: 0; }
+html, body { width: 1500px; height: 1000px; overflow: hidden; }
+body {
+  font-family: Inter, sans-serif; color: var(--ink);
+  background:
+    radial-gradient(900px 700px at 88% 30%, rgba(40, 212, 180, .13), transparent 65%),
+    radial-gradient(600px 500px at 8% 100%, rgba(224, 164, 60, .07), transparent 70%),
+    var(--g);
+  position: relative;
+}
+.grid { position: absolute; inset: 0;
+  background-image: linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
+  background-size: 50px 50px; mask-image: linear-gradient(90deg, transparent 0%, #000 55%); }
+.left { position: absolute; left: 96px; top: 150px; width: 560px; }
+.brand { display: flex; align-items: center; gap: 26px; }
+.brand svg { width: 104px; height: 104px; }
+h1 { font-size: 124px; font-weight: 800; letter-spacing: -.035em; line-height: 1; }
+.tag { margin-top: 56px; font-size: 44px; line-height: 1.22; font-weight: 600; letter-spacing: -.015em; }
+.tag em { font-style: normal; color: var(--teal); }
+.sub { margin-top: 28px; font-size: 24px; line-height: 1.5; color: var(--muted); max-width: 540px; }
+.pills { position: absolute; left: 96px; top: 640px; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+.pill { font-family: var(--mono); font-size: 20px; padding: 11px 18px; border-radius: 999px; border: 1.5px solid var(--line); color: #c9d5df; background: rgba(255,255,255,.03); }
+.pill b { color: var(--teal); font-weight: 500; }
+
+.card { position: absolute; right: 80px; top: 92px; width: 700px; height: 816px; border-radius: 22px;
+  background: linear-gradient(180deg, #1a2d3e, #14232f); border: 1.5px solid var(--line);
+  box-shadow: 0 40px 90px rgba(0,0,0,.45); overflow: hidden; }
+.cardHead { display: flex; justify-content: space-between; align-items: center; padding: 26px 32px; border-bottom: 1.5px solid var(--line); }
+.cardHead span { font-family: var(--mono); font-size: 18px; color: var(--muted); }
+.cardHead strong { font-size: 21px; font-weight: 650; }
+.badge { font-family: var(--mono); font-size: 15px; padding: 6px 12px; border-radius: 8px; background: rgba(240,119,106,.14); color: var(--red); border: 1px solid rgba(240,119,106,.35); }
+svg.flow { position: absolute; left: 0; top: 118px; }
+.node rect { fill: #0f1c28; stroke: #33495c; stroke-width: 1.5; }
+.node.hot rect { stroke: var(--teal); fill: #0f2a2a; }
+.node.warn rect { stroke: var(--amber); fill: #2a2312; }
+.node text { font-family: "IBM Plex Mono", monospace; font-size: 16px; fill: #dbe5ec; }
+.node text.k { font-family: Inter, sans-serif; font-size: 13px; fill: #8ea1b2; letter-spacing: .08em; }
+.stats { position: absolute; left: 32px; right: 32px; bottom: 32px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.stat { border: 1.5px solid var(--line); border-radius: 14px; padding: 20px 22px; background: rgba(255,255,255,.025); }
+.stat .l { font-size: 14px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.stat .v { margin-top: 8px; font-size: 40px; font-weight: 750; letter-spacing: -.02em; }
+.stat .v small { font-size: 20px; font-weight: 600; color: var(--muted); }
+.stat .v .ok { color: var(--teal); } .stat .v .bad { color: var(--red); }
+.bar { margin-top: 14px; height: 10px; border-radius: 6px; background: rgba(240,119,106,.35); overflow: hidden; }
+.bar i { display: block; height: 100%; width: 91.8%; background: var(--teal); }
+.stat .n { margin-top: 10px; font-size: 15px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="grid"></div>
+
+<div class="left">
+  <div class="brand">
+    <svg viewBox="0 0 36 36" fill="#28d4b4" aria-hidden="true"><path d="m2 9 16-9 16 9-6 3.5L18 7 8 12.5v11L2 27z"/><path d="m34 13-6 3.5v7L18 29l-10-5.5L2 27l16 9 16-9z"/><path d="M12 15 18 11.5l6 3.5-6 3.5v7L12 22z" fill="#98f9dc"/></svg>
+    <h1>RECALL</h1>
+  </div>
+  <p class="tag">Trace every lot.<br><em>Prove every recovery.</em></p>
+  <p class="sub">Industrial risk intelligence and evidence&#8209;based recall management, inside Jira.</p>
+</div>
+<div class="pills">
+  <span class="pill"><b>●</b> Forge app</span>
+  <span class="pill"><b>●</b> Rovo agent ATLAS</span>
+  <span class="pill"><b>●</b> Jira follow-ups</span>
+</div>
+
+<div class="card">
+  <div class="cardHead"><strong>Supplier alert · salt lot</strong><span class="badge">Review blocked</span></div>
+  <svg class="flow" width="700" height="470" viewBox="0 0 700 470">
+    <defs>
+      <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#28d4b4"/></marker>
+      <marker id="w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#e0a43c"/></marker>
+    </defs>
+    <g fill="none" stroke-width="3">
+      <path d="M190 225 C 240 225, 240 95, 282 95" stroke="#28d4b4" marker-end="url(#a)"/>
+      <path d="M190 225 C 240 225, 240 345, 282 345" stroke="#28d4b4" marker-end="url(#a)"/>
+      <path d="M190 225 L 282 225" stroke="#e0a43c" stroke-dasharray="8 7" marker-end="url(#w)"/>
+      <path d="M428 95 C 470 95, 470 140, 512 140" stroke="#28d4b4" marker-end="url(#a)"/>
+      <path d="M428 345 C 470 345, 470 310, 512 310" stroke="#28d4b4" marker-end="url(#a)"/>
+      <path d="M428 225 C 470 225, 470 310, 512 310" stroke="#e0a43c" stroke-dasharray="8 7" marker-end="url(#w)"/>
+    </g>
+    <g class="node hot" transform="translate(36 180)"><rect width="154" height="90" rx="12"/><text class="k" x="18" y="34">LOT</text><text x="18" y="62">SALT-07</text></g>
+    <g class="node hot" transform="translate(284 52)"><rect width="144" height="86" rx="12"/><text class="k" x="18" y="32">RUN A · DIRECT</text><text x="18" y="60">4,000 u</text></g>
+    <g class="node warn" transform="translate(284 182)"><rect width="144" height="86" rx="12"/><text class="k" x="18" y="32">RUN B · TANK 1</text><text x="18" y="60">2,000 u</text></g>
+    <g class="node hot" transform="translate(284 302)"><rect width="144" height="86" rx="12"/><text class="k" x="18" y="32">RUN C · DIRECT</text><text x="18" y="60">3,800 u</text></g>
+    <g class="node hot" transform="translate(514 98)"><rect width="150" height="86" rx="12"/><text class="k" x="18" y="32">SHIPMENTS</text><text x="18" y="60">S1 · S2</text></g>
+    <g class="node hot" transform="translate(514 268)"><rect width="150" height="86" rx="12"/><text class="k" x="18" y="32">SHIPMENTS</text><text x="18" y="60">S3 · S4</text></g>
+    <g transform="translate(36 430)" font-family="Inter" font-size="15" fill="#93a4b4">
+      <line x1="0" y1="-5" x2="34" y2="-5" stroke="#28d4b4" stroke-width="3"/><text x="44" y="0">Recorded use</text>
+      <line x1="190" y1="-5" x2="224" y2="-5" stroke="#e0a43c" stroke-width="3" stroke-dasharray="8 6"/><text x="234" y="0">Exposure via shared equipment</text>
+    </g>
+  </svg>
+  <div class="stats">
+    <div class="stat"><div class="l">Material balance</div><div class="v">80 kg <small style="font-size:30px">→</small> <span class="ok">0</span></div><div class="n">Closed by a late production record</div></div>
+    <div class="stat"><div class="l">Verified recovery</div><div class="v"><span class="ok">9,000</span> <small>/ 9,800</small></div><div class="bar"><i></i></div><div class="n"><span style="color:#f0776a">800 units</span> lack independent evidence</div></div>
+  </div>
+</div>
+</body>
+</html>
