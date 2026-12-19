@@ -1,5 +1,6 @@
 import { PDFDocument, StandardFonts, rgb, type PDFPage } from "pdf-lib";
 import type { Case, Analysis } from "@/contracts";
+import { accepted } from "@/core/findings";
 
 export async function report(c: Case, a: Analysis, generated: Date) {
   const pdf = await PDFDocument.create();
@@ -18,7 +19,10 @@ export async function report(c: Case, a: Analysis, generated: Date) {
   const count = (n: number) => n.toLocaleString("en-US"),
     kg = (v: number | null) =>
       v === null ? "unknown" : count(v / 1000) + " kg";
-  let page: PDFPage,
+  const pct = (v: number, max: number) =>
+    max === 0 ? "-" : Math.floor((1000 * v) / max) / 10 + "%";
+  const many = (n: number, one: string) => count(n) + " " + (n === 1 ? one : one + "s");
+  let page!: PDFPage,
     y = 0;
   const text = (
     value: string,
@@ -46,6 +50,7 @@ export async function report(c: Case, a: Analysis, generated: Date) {
       9,
       white,
     );
+    text("SYNTHETIC EXERCISE DATA", 435, 50, 8, rgb(0.6, 0.86, 0.8), bold);
     text(
       "SYNTHETIC EXERCISE     /     No safety certification or release authority",
       36,
@@ -140,24 +145,62 @@ export async function report(c: Case, a: Analysis, generated: Date) {
   y += 26;
   para(
     c.title +
-      " / " +
+      " / root lot " +
       c.rootLotId +
-      " / " +
+      " / phase " +
       c.phase +
-      ". " +
-      done +
-      " of " +
-      c.tasks.length +
-      " linked tasks complete. " +
-      count(r.verified) +
-      " of " +
-      count(r.shipped) +
-      " dispatched bottles verified. " +
-      count(r.missing) +
-      " outstanding. Review checks " +
-      (a.eligible && !c.stale ? "passed" : "blocked") +
+      " / revision " +
+      c.revision +
       ".",
   );
+  // Closure decision callout: the three facts a reviewer weighs together.
+  {
+    const tasksOk = c.tasks.length > 0 && done === c.tasks.length && !c.stale;
+    const blocked = !(a.eligible && !c.stale);
+    const red = rgb(0.7, 0.23, 0.16);
+    const top = y;
+    page.drawRectangle({
+      x: 36,
+      y: 842 - top - 118,
+      width: 523,
+      height: 118,
+      borderColor: blocked ? red : teal,
+      borderWidth: 1.2,
+      color: blocked ? rgb(0.99, 0.97, 0.96) : rgb(0.95, 0.98, 0.97),
+    });
+    text("CLOSURE DECISION", 48, top + 20, 9, gray, bold);
+    text(blocked ? "BLOCKED" : "READY FOR HUMAN REVIEW", 150, top + 20, 9, blocked ? red : teal, bold);
+    const facts: [string, string, string, boolean][] = [
+      [
+        "Jira follow-ups",
+        c.tasks.length ? pct(done, c.tasks.length) : "None",
+        c.tasks.length ? done + " of " + many(c.tasks.length, "task") + " done" : "No linked tasks",
+        tasksOk,
+      ],
+      ["Material balance", kg(m.gapG), m.balanced ? "unaccounted, within tolerance" : "unaccounted", m.balanced],
+      [
+        "Distinct recovery evidence",
+        r.missing ? many(r.missing, "bottle") : pct(r.verified, r.shipped),
+        count(r.verified) + " of " + count(r.shipped) + " verified (" + pct(r.verified, r.shipped) + ")",
+        r.missing === 0,
+      ],
+    ];
+    facts.forEach(([label, value, detail, ok], i) => {
+      const x = 48 + i * 172;
+      text(label, x, top + 42, 8.5, gray, bold);
+      text(value, x, top + 64, 17, ok ? ink : red, bold);
+      text(detail, x, top + 80, 8.5, gray);
+    });
+    const headline = !blocked
+      ? "Evidence supports a request for independent human review. RECALL cannot certify safety."
+      : tasksOk && m.balanced && r.missing > 0
+        ? "Every Jira task is done and every kilogram is accounted for, yet " +
+          many(r.missing, "bottle") +
+          " still lack distinct recovery evidence."
+        : "Blocked by: " + a.checks.filter((v) => !v.ok).map((v) => v.label.toLowerCase()).join(", ") + ".";
+    wrap(headline, 430).slice(0, 2).forEach((line, j) => text(line, 48, top + 100 + j * 12, 10, ink, bold));
+    y = top + 130;
+  }
   section("01   Material reconciliation");
   table(
     ["Received", "Consumption", "Stock", "Waste", "Gap"],
@@ -189,6 +232,15 @@ export async function report(c: Case, a: Analysis, generated: Date) {
         count(v.outputUnits),
       ]),
   );
+  const assets = a.findings.filter((f) => f.rule === "asset" || f.rule === "overlap");
+  if (assets.length) {
+    para("Production and equipment relationships");
+    table(
+      ["Relationship", "Basis", "State"],
+      [150, 290, 83],
+      assets.map((f) => [f.title, f.explanation, f.resolved ? "Resolved" : "Open"]),
+    );
+  }
   section("03   Distribution and recovery");
   table(
     ["Shipment", "Destination", "Sent", "Verified", "Outstanding"],
@@ -201,19 +253,35 @@ export async function report(c: Case, a: Analysis, generated: Date) {
       count(v.missing),
     ]),
   );
-  start();
-  section("04   Duplicate evidence");
-  table(
-    ["Claim", "Assessment", "State"],
-    [107, 315, 101],
-    a.findings
-      .filter((f) => f.rule === "duplicate")
-      .map((f) => [
-        f.subjectId,
-        f.explanation + " " + f.path.join(" / "),
-        f.resolved ? "Resolved" : "Open",
-      ]),
+  para(
+    "Verified recovery: " +
+      count(r.verified) +
+      " of " +
+      count(r.shipped) +
+      " dispatched bottles (" +
+      pct(r.verified, r.shipped) +
+      ", truncated). Credit requires distinct, independently reviewed receipts and is capped at dispatch.",
   );
+  section("04   Evidence conflicts");
+  const duplicates = a.findings.filter((f) => f.rule === "duplicate");
+  if (!duplicates.length) para("No duplicate or conflicting receipt claims.");
+  for (const f of duplicates) {
+    para(f.title + " / " + (f.resolved ? "resolved" : "open") + ". " + f.explanation + " Required action: " + f.action);
+    const [, ownerId, otherId] = f.path;
+    table(
+      ["Receipt", "Issuer / reference", "Shipment", "Destination", "Claimed", "Review", "Credit"],
+      [58, 92, 62, 82, 75, 77, 77],
+      [ownerId, otherId]
+        .map((id) => c.receipts.find((v) => v.id === id))
+        .filter((v): v is NonNullable<typeof v> => !!v)
+        .map((v, i) => {
+          const s = c.shipments.find((x) => x.shipmentId === v.shipmentId);
+          const e = c.evidence.find((x) => x.id === v.evidenceId);
+          const credit = i === 0 && accepted(c, v.id, v.evidenceId) ? Math.min(v.units, s?.units ?? v.units) : 0;
+          return [v.id, v.issuerId + " / " + v.reference, v.shipmentId, s?.destinationId ?? "unknown", count(v.units), e?.state ?? "none", count(credit)];
+        }),
+    );
+  }
   section("05   Outstanding findings");
   table(
     ["Finding", "Owner", "Required action"],
@@ -230,14 +298,47 @@ export async function report(c: Case, a: Analysis, generated: Date) {
       v.sync !== "current" ? v.sync : v.done ? "Done" : "Open",
     ]),
   );
-  section("07   Human review");
-  para(
-    a.checks
-      .map((v) => v.label + " - " + (v.ok ? "pass" : "blocked"))
-      .join("   /   "),
+  section("07   Review restrictions");
+  table(
+    ["Check", "State", "Detail"],
+    [140, 70, 313],
+    a.checks.map((v) => [v.label, v.ok ? "Pass" : "Blocked", v.detail]),
   );
   para(
     "Snapshot of accessible exercise records only. Unverified or disputed claims cannot substitute for distinct recovery evidence. Task status reflects the last available Jira check. Independent quality review remains required.",
+  );
+  section("08   Source references");
+  const all = [
+    ...c.lots.map((v) => [v.lotId, "Lot", v] as const),
+    ...c.inputs.map((v) => [v.inputId, "Input", v] as const),
+    ...c.runs.map((v) => [v.runId, "Production run", v] as const),
+    ...c.cleanings.map((v) => [v.id, "Cleaning", v] as const),
+    ...c.dispositions.map((v) => [v.id, "Stock / waste", v] as const),
+    ...c.shipments.map((v) => [v.shipmentId, "Shipment", v] as const),
+    ...c.receipts.map((v) => [v.id, "Receipt", v] as const),
+    ...c.evidence.map((v) => [v.id, "Evidence", v] as const),
+  ];
+  const cited = new Set(open.flatMap((f) => [...f.sources, ...f.path]));
+  const stamp = (v?: string) => (v ? v.replace("T", " ").slice(0, 16) : "-");
+  table(
+    ["Record", "Type", "Occurred", "Captured", "Rev", "Cited by"],
+    [64, 80, 88, 88, 32, 171],
+    all
+      .filter(([id]) => cited.has(id))
+      .map(([id, type, v]) => [
+        id,
+        type,
+        stamp(v.occurredAt),
+        stamp(v.capturedAt),
+        String(v.revision ?? "-"),
+        open
+          .filter((f) => f.sources.includes(id) || f.path.includes(id))
+          .map((f) => f.title)
+          .join("; "),
+      ]),
+  );
+  para(
+    "Records cited by open findings, with the import revision that introduced them. Times are local plant time as recorded in the source files.",
   );
   const pages = pdf.getPages();
   pages.forEach((p, i) => {
