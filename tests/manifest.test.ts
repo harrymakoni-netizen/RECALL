@@ -2,7 +2,7 @@
 // validator plus cross-checks against the code. This does not replace
 // `forge lint`, which needs a registered app and login.
 import { describe, expect, it, vi } from "vitest";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { parse } from "yaml";
 
 vi.mock("@forge/kvs", () => ({ kvs: {} }));
@@ -49,6 +49,10 @@ describe("manifest", () => {
     const text = readFileSync("manifest.yml", "utf8");
     expect(text).not.toMatch(/RECALL_SITE_ID|RECALL_ROLES|RECALL_JIRA_WRITES/);
     expect(manifest.resources[0].path).toBe("static/recall/dist");
+    // Configuration is per installation; nothing is read from Forge variables.
+    for (const file of readdirSync("src", { recursive: true }) as string[])
+      if (file.endsWith(".ts"))
+        expect(readFileSync("src/" + file, "utf8")).not.toMatch(/process\.env/);
   });
 
   it("keeps the agent prompt within the platform's safety boundaries", () => {
