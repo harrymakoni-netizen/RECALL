@@ -1318,7 +1318,7 @@ export default function Factory({
                 </p>
               ))}
             <p>
-              {r.outputLot} · {r.outputUnits.toLocaleString("en-US")} bottles
+              {r.outputLot} · {r.outputUnits.toLocaleString("en-US")} {r.outputUnits===1?"bottle":"bottles"}
             </p>
             <strong
               style={{

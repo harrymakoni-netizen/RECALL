@@ -54,7 +54,8 @@ export async function events(event: unknown, context: unknown) {
   const link = await issueLink(cloudId, parsed.data.issue.id);
   if (!link) return { handled: false, reason: "not linked" };
   const received = new Date().toISOString();
-  const stamp = parsed.data.timestamp ?? parsed.data.issue.fields?.updated;
+  const raw = parsed.data.timestamp ?? parsed.data.issue.fields?.updated;
+ const stamp = typeof raw==='string' && /^\d{13}$/.test(raw)?Number(raw):raw;
   const at =
     stamp !== undefined && Number.isFinite(new Date(stamp).getTime())
       ? new Date(stamp).toISOString()

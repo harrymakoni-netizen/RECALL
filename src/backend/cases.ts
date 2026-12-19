@@ -376,7 +376,7 @@ export async function apply(saved: Case, inspected: Case, a: Access, cmd: Comman
 export async function refresh(saved: Case, inspected: Case, a: Access) {
   if (!inspected.stale) return { ...inspected, lastSync: now() };
   if (inspected.tasks.some((t) => t.sync === "missing")) return inspected;
-  const next = history(saved, a.actor.id, inspected.tasks, "Jira status refreshed", "Manual refresh");
+  const next = history(saved, a.actor.id, inspected.tasks, "Jira status refreshed", "User-scoped Jira refresh");
   const committed = await commit(a.scope, saved, next);
   for (const t of committed.tasks)
     if (t.issueId)

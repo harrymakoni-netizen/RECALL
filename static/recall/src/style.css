@@ -1257,3 +1257,88 @@ pre {
     animation: none !important;
   }
 }
+.riskSummary {
+  background: #fff5e2;
+  color: #804709;
+  border: 1px solid #f0d9af;
+  padding: 12px 16px;
+  border-radius: 8px;
+  text-align: left;
+  font-size: 13px;
+  justify-content: flex-start;
+}
+.riskSummary span {
+  flex: 1;
+}
+.claims {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 12px;
+  padding: 0 16px 16px;
+}
+.claims button {
+  background: #edf7f4;
+  border-radius: 8px;
+  padding: 15px;
+  align-items: flex-start;
+  flex-direction: column;
+  text-align: left;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.claims button + button {
+  background: #fff2ed;
+}
+.rg-search
+  input:not([type="range"]):not([type="checkbox"]):not([type="radio"]) {
+  padding-inline: 34px;
+}
+.pageHead > div,
+.pageHead h1,
+.meta button {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.meta {
+  height: auto;
+  row-gap: 6px;
+}
+.panelHead:has(+ .sankey) {
+  padding-block: 16px;
+  gap: 12px;
+}
+@media (max-width: 760px) {
+  .pageHead {
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .meta {
+    flex-wrap: wrap;
+  }
+  .pageHead .actions {
+    flex-wrap: wrap;
+  }
+  .sankey strong {
+    overflow-wrap: anywhere;
+  }
+  .sankey {
+    padding-block: 4px;
+  }
+}
+@media (max-width: 960px) {
+  .scroll table :is(th, td) {
+    padding-inline: 8px;
+    font-size: 12px;
+  }
+  .scroll .pill {
+    padding-inline: 6px;
+  }
+}
+@media (max-width: 680px) {
+  .scroll table :is(th, td) {
+    padding-inline: 5px;
+  }
+  .scroll .textBtn, .scroll .pill {
+    font-size: 11px;
+  }
+}

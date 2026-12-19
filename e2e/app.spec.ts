@@ -39,9 +39,14 @@ test("workspace sweep", async ({ page: p }) => {
           () => document.documentElement.scrollWidth > innerWidth,
         )
       )
-        console.log("overflow", name, width);
+        throw new Error("Overflow " + name + " " + width);
       await p.screenshot({
-        path: "screenshots/" + width + "-" + name.replaceAll(" ", "") + ".png",
+        path:
+          "test-results/views/" +
+          width +
+          "-" +
+          name.replaceAll(" ", "") +
+          ".png",
       });
     }
   }
@@ -66,7 +71,25 @@ test("exercise", async ({ page: p }) => {
     await expect(p.locator("dialog")).toHaveCount(0);
     if (title === "Recovery receipts") {
       await expect(p.getByText(/Duplicate receipt/).first()).toBeVisible();
-      await p.screenshot({ path: "screenshots/conflict.png" });
+      await p.mouse.move(0, 0);
+      await p.getByRole("status").waitFor({ state: "hidden" });
+      await expect(
+        p.getByText("800 bottles lack distinct recovery evidence"),
+      ).toBeVisible();
+      await p.screenshot({ path: "test-results/views/conflict.png" });
+      const file = p.waitForEvent("download");
+      await click("Export PDF");
+      await (await file).saveAs("test-results/RC-014.pdf");
+      await click("Distribution");
+      await expect(
+        p.getByText("800 outstanding across 1 shipment", { exact: true }),
+      ).toBeVisible();
+      await expect(p.getByText(/Conflicting claim/)).toBeVisible();
+      await p.screenshot({
+        path: "test-results/views/comparison.png",
+        fullPage: true,
+      });
+      await click("Command Centre");
     }
   }
   await click("Review checklist");

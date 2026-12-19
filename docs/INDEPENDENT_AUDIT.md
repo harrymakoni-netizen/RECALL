@@ -116,7 +116,7 @@ Engine probe on RC-014 matched every expected value: base gap 80,000 g; direct r
 
 - **Where:** `@forge/bridge` 7.5.1 → `@atlaskit/editor-prosemirror` (pins `prosemirror-view` 1.41.5; its latest 9.1.0 pins 1.41.9) → `prosemirror-view`. Advisory GHSA-c8x8-7fp4-3x9w, paste-handling XSS, fixed in 1.42.3.
 - **Consequence:** none observed for RECALL: it renders no rich-text editor and the Forge bundle contains no ProseMirror code.
-- **Correction:** a single npm override, `"prosemirror-view": "~1.42.3"`, resolving to 1.42.9 everywhere. `npm audit fix --force` was not used.
+- **Correction:** a scoped npm override, `"@atlaskit/editor-prosemirror": {"prosemirror-view": "1.42.3"}`, resolving every copy to the first patched release, 1.42.3. `npm audit fix --force` was not used.
 - **Verification:** `npm audit` reports 0 vulnerabilities; 150 tests, typecheck and `build:forge` pass; no ProseMirror code in `static/recall/dist`.
 - **Status:** Fixed. Remove the override once `@forge/bridge` ships a patched dependency.
 

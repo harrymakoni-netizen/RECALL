@@ -922,7 +922,7 @@ function RecordTable({ c, a, rows, active, select }: GridProps) {
               </td>
               <td>
                 {link(r.outputLot)}
-                <small>{count(r.outputUnits)} bottles</small>
+                <small>{count(r.outputUnits)} {r.outputUnits===1?"bottle":"bottles"}</small>
               </td>
               <td>
                 {dispatch.length === 0 && "None"}
